@@ -9,7 +9,12 @@ license = "MIT"
 dependencies = ["pyyaml"]
 
 [dependency-groups]
-dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "seqeval", "ty"]
+dev = [
+    "lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "seqeval", "ty",
+    { include-group = "infer" },
+]
+# What a fitted tagger needs to predict. `transformers` takes no later `tokenizers`.
+infer = ["tokenizers<0.24"]
 
 [build-system]
 requires = ["hatchling"]

@@ -31,9 +31,11 @@ The tags are BIO: `O`, and `B-` and `I-` for each class.
   a span gets `B-` and the rest `I-`, so two touching spans of one class stay two spans.
 - Special tokens, padding and the question's tokens get no tag and are left out of the
   loss.
-- A span that starts or ends inside a token cannot be expressed in tags. The tagger counts
-  such spans per dataset and writes the share into the fit run. That share is the ceiling
-  on exact match for this tokenizer.
+- A token that overlaps two spans gets the class of the first.
+- A span that starts or ends inside a token cannot be given back by its tags, and neither
+  can one that ends on whitespace or on a character the tokenizer leaves out. The tagger
+  counts such spans and writes their share of all spans into the fit run. Exact match
+  cannot find them with this tokenizer.
 
 ## The question
 
@@ -53,6 +55,9 @@ silently.
 - **In prediction** the windows' scores are joined before any decoding: each text token
   takes its scores from the window where it is furthest from an edge. The record then has
   one row of scores per text token, and the tags are decoded once for the whole record.
+- An edge is where a window cuts the text, so the start and the end of the text are none.
+  Of the tokens two windows share, the first half counts in the earlier window and the
+  second half in the later one.
 
 A span across the edge of a window is therefore predicted whole.
 
