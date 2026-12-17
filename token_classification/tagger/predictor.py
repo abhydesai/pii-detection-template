@@ -77,7 +77,10 @@ def load(
     in the folder are whole.
     """
     if folder is None:
-        raise InvalidSettings("the tagger needs a fit; give its run folder as --fit-run")
+        raise InvalidSettings(
+            "the tagger needs a fit; give its run folder as --fit-run, "
+            "or as fit_run when it is a part of a join"
+        )
     check_classes(folder, classes)
     # Imported here, so that an exported tagger does not need `torch`.
     if (folder / ONNX_FILE).is_file():

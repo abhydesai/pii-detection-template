@@ -139,7 +139,8 @@ Every command writes `runs/<command>/<date>-<time>-<name>/` under the use case f
 - `settings.yaml`: the use case's settings as the command read them.
 - `run.json`: the command, its arguments, the git commit, the seed (Fit's `--seed`, or
   else the `seed` in the settings of the predictor that is fitted, `null` when the run has
-  none), the versions of the installed packages, and the run folders it read from.
+  none), the versions of the installed packages, and the run folders it read from. The
+  fit runs of a join's parts are in `settings.yaml` alone.
 - The command's results, as in the table above.
 
 The seed of a split by group is the dataset's, in `settings.yaml`. A command that fails

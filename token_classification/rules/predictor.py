@@ -57,7 +57,8 @@ def _find_valid(
     A pattern can take in digits that follow a number, such as a card's expiry date. When
     the match fails, its shorter ends are tried, the longest first, and then the search
     goes on from the next word. This covers ends and starts between words, and does not
-    look for a number inside a longer run of letters and digits.
+    look for a number inside a longer run of letters and digits. A shorter end counts as
+    the text's end for the pattern, so a `$` or a lookahead can match there.
     """
     validate = VALIDATORS[rule.validator] if rule.validator else None
     at = 0

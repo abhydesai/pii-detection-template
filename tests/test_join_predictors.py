@@ -1,15 +1,22 @@
 """Of spans that overlap one is kept, so the joined spans follow the contract."""
 
+from pathlib import Path
+from typing import Any
+
 import pytest
 
-from token_classification.join_predictors import join
-from token_classification.records import Span
+from token_classification.join_predictors import join, load
+from token_classification.records import Record, Span
+from token_classification.use_case import InvalidSettings
+
+CLASSES = ["CODE", "WORD"]
 
 
 @pytest.mark.parametrize(
     ("first", "second", "kept"),
     [
         ((2, Span(0, 2, "A", 0.1)), (1, Span(1, 9, "B", 0.9)), 0),  # the priority
+        ((2, Span(0, 9, "A")), (1, Span(1, 3, "B", 0.9)), 0),  # also with no score
         ((1, Span(0, 9, "A", 0.1)), (1, Span(1, 3, "B", 0.9)), 1),  # then the score
         ((1, Span(0, 9, "A")), (1, Span(1, 3, "B", 0.0)), 1),  # no score comes last
         ((1, Span(0, 3, "A", 0.5)), (1, Span(1, 9, "B", 0.5)), 1),  # then the length
@@ -32,3 +39,54 @@ def test_spans_that_touch_or_overlap_only_a_dropped_span_are_all_kept() -> None:
         touching,
         spans[0],
     ]
+
+
+def rules_part(name: str, priority: int, pattern: str, label: str) -> dict[str, Any]:
+    rule = {"name": name, "label": label, "pattern": pattern, "score": 0.5}
+    load = "token_classification/rules/predictor.py:load"
+    settings = {"rules": [rule]}
+    return {"name": name, "priority": priority, "load": load, "settings": settings}
+
+
+def test_each_records_spans_are_joined_by_the_parts_priorities() -> None:
+    parts = [rules_part("words", 1, r"\w+", "WORD"), rules_part("codes", 2, "x1", "CODE")]
+    records = [Record("a", "x1 b"), Record("b", "ab"), Record("c", "ax1b")]
+    assert load(None, {"parts": parts}, CLASSES).predict(records) == [
+        [Span(0, 2, "CODE", 0.5), Span(3, 4, "WORD", 0.5)],
+        [Span(0, 2, "WORD", 0.5)],
+        [Span(1, 3, "CODE", 0.5)],
+    ]
+
+
+def test_a_part_is_loaded_from_its_own_fit_run(tmp_path: Path) -> None:
+    (tmp_path / "part.py").write_text(
+        "from token_classification.rules.predictor import load as load_rules\n"
+        "def load(folder, settings, classes):\n"
+        "    word = (folder / 'word.txt').read_text()\n"
+        "    rule = {'name': 'a', 'label': 'WORD', 'pattern': word, 'score': 1}\n"
+        "    return load_rules(None, {'rules': [rule]}, classes)\n",
+        "utf-8",
+    )
+    (tmp_path / "fit" / "predictor").mkdir(parents=True)
+    (tmp_path / "fit" / "predictor" / "word.txt").write_text("Ann", "utf-8")
+    part = {"name": "fitted", "priority": 1, "load": f"{tmp_path / 'part.py'}:load"}
+    part["fit_run"] = str(tmp_path / "fit")
+    predictor = load(None, {"parts": [part]}, CLASSES)
+    assert predictor.predict([Record("a", "To Ann")]) == [[Span(3, 6, "WORD", 1.0)]]
+
+
+def test_a_part_with_a_mistake_is_refused_by_its_name(tmp_path: Path) -> None:
+    part = rules_part("codes", 1, "x", "CODE")
+    for parts, message in [
+        ([], "at least one"),
+        ([part, part], "its own name"),
+        ([rules_part("codes", 1, "(", "CODE")], "the part codes: the rule codes"),
+        ([part | {"load": "none.py:load"}], "the part codes: none.py is not in"),
+        ([part | {"classes": ["CODE", "X"]}], "the part codes: X is not a class"),
+        ([part | {"classes": ["WORD"]}], "its label CODE is not a class"),
+        ([part | {"fit_run": str(tmp_path)}], "the part codes: there is no folder"),
+    ]:
+        with pytest.raises(InvalidSettings, match=message):
+            load(None, {"parts": parts}, CLASSES)
+    with pytest.raises(InvalidSettings, match="its own fit_run"):
+        load(tmp_path, {"parts": [part]}, CLASSES)
