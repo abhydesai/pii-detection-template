@@ -6,13 +6,15 @@ from pathlib import Path
 
 from token_classification.predictor import Predictor, load_predictor
 from token_classification.record_files import read_records, write_predictions
-from token_classification.records import Record, Span, check_records, check_spans
+from token_classification.records import (
+    InvalidPredictions,
+    Record,
+    Span,
+    check_records,
+    check_spans,
+)
 from token_classification.run_folder import create_run_folder, find_run_folders
 from token_classification.use_case import load_use_case
-
-
-class InvalidPredictions(ValueError):
-    """Predictions that do not go with the records they were made for."""
 
 
 def predict(

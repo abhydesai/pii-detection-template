@@ -15,5 +15,4 @@ predictor:
   settings:
     words: {Ann: PERSON, Bo: PERSON, Oslo: PLACE, Rome: PLACE}
 
-# The scorer comes with the Evaluate command.
 scorer: token_classification/scoring/exact_match.py:score

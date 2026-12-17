@@ -62,7 +62,7 @@ data files not counted.
 
 - [x] 2.1 `predictor.py`: the two protocols and the loader. A predictor in the tests that
       looks spans up in a dictionary. The Predict command.
-- [ ] 2.2 `scoring/metrics.py`: the counts and the totals. `scoring/exact_match.py` with
+- [x] 2.2 `scoring/metrics.py`: the counts and the totals. `scoring/exact_match.py` with
       the `seqeval` test. The Evaluate command with its id checks.
 - [ ] 2.3 `scoring/character_level.py`, the intervals by group, and `errors.jsonl`.
       Proof: the toy use case runs Prepare, Predict and Evaluate from the command line.
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 and 1 and step 2.1 are done. Start at step 2.2.
+Stages 0 and 1 and steps 2.1 and 2.2 are done. Start at step 2.3.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
 "Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with

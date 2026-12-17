@@ -106,7 +106,8 @@ have this shape raises `InvalidFile` with the file and the line's number.
 
 `uv run python -m token_classification <command> --use-case <folder>` runs a command and
 prints its run folder. `predict` also takes `--records <file>` and, for a fitted
-predictor, `--fit-run <run folder>`.
+predictor, `--fit-run <run folder>`. `evaluate` takes `--records <file>` and
+`--predictions <file>`.
 
 | Command | Reads | Writes into its run folder |
 |---|---|---|

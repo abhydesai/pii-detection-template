@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 from token_classification.__main__ import main
-from token_classification.predict import InvalidPredictions, predict, predict_spans
+from token_classification.predict import predict, predict_spans
 from token_classification.prepare import prepare
 from token_classification.record_files import read_predictions, write_records
-from token_classification.records import InvalidRecord, Record, Span
+from token_classification.records import InvalidPredictions, InvalidRecord, Record, Span
 
 RECORDS = [Record("a", "Ann left.", spans=(Span(0, 3, "PERSON"),)), Record("b", "Hm.")]
 
