@@ -17,8 +17,8 @@ Where each part of the work runs, and how a fit is run on a rented GPU.
 --trial` runs the same fit with the same settings on eight records of each part, on
 whatever device the machine has. It takes records that have spans first, and copies the
 files a reader kept in the prepare run. It then predicts and evaluates on those records.
-It checks that the data loads, the loss of the last epoch is below that of the first, and
-the predictor saves, loads and predicts. Its scores mean nothing.
+It checks that the data loads, each loss is a finite number and the last is below
+the first, and the predictor saves, loads and predicts. Its scores mean nothing.
 
 The trial's run folder is under `runs/trial/`. It gets `trial.json`, with the losses and
 the two Evaluate runs, only when the trial has passed. A fit that has a loss needs at least

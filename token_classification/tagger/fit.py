@@ -56,7 +56,8 @@ def fit(
 
     It returns the mean training loss of each epoch.
 
-    This refuses records it cannot learn from and a window the encoder has no room for.
+    This refuses records it cannot learn from, a window the encoder has no room for and a
+    training whose loss is no finite number, which writes no predictor.
     What else can be wrong with a checkpoint is left to `transformers` to say.
     """
     chosen = read_tagger_settings(settings)
@@ -108,9 +109,10 @@ def fit(
             compute_metrics=score,
         )
         trainer.train()
+        epochs = _epochs(trainer.state.log_history)
+        _check_losses([epoch["loss"] for epoch in epochs])
         model.save_pretrained(folder)
     tokenizer.save_pretrained(folder)
-    epochs = _epochs(trainer.state.log_history)
     spans = sum(len(record.spans or ()) for record in train)
     fitted = {
         "classes": list(classes),
@@ -138,6 +140,14 @@ def _check_window(settings: TaggerSettings, longest: float) -> None:
             f"window_tokens is {settings.window_tokens}, and {settings.encoder} takes "
             f"{longest}"
         )
+
+
+def _check_losses(losses: Sequence[float]) -> None:
+    for number, loss in enumerate(losses, start=1):
+        if not math.isfinite(loss):
+            raise InvalidSettings(
+                f"the loss of epoch {number} is {loss}; try a lower learning_rate"
+            )
 
 
 def _make_examples(

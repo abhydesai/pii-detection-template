@@ -99,6 +99,16 @@ def test_the_epoch_with_the_best_development_score_is_the_one_saved(
     assert weights[0] != weights[1]
 
 
+def test_a_training_whose_loss_is_no_number_fails_and_writes_no_predictor(
+    settings: dict[str, Any], tmp_path: Path
+) -> None:
+    records = invented_records()
+    settings.update(epochs=2, learning_rate=1e30)
+    with pytest.raises(InvalidSettings, match="the loss of epoch . is nan"):
+        fit(records, records[:4], settings, CLASSES, tmp_path / "predictor")
+    assert not (tmp_path / "predictor").exists()
+
+
 def test_records_it_cannot_learn_from_are_refused(
     settings: dict[str, Any], tmp_path: Path
 ) -> None:
