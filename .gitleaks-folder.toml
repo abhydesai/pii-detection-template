@@ -1,0 +1,8 @@
+# The scan of the working folder reads the local keys file, which git ignores, so this
+# leaves it out. The scans of commits read `.gitleaks.toml` and do report a committed one.
+[extend]
+path = ".gitleaks.toml"
+
+[[allowlists]]
+description = "The local keys file, which git ignores"
+paths = ['''^(?:\./)?\.env$''']
