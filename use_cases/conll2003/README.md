@@ -68,4 +68,67 @@ high number points to a fault in how tokens are mapped to characters.
 
 ## Results
 
-The run has not been made.
+The run passes. The mean micro F1 of the five seeds on the test set is 91.15, above the
+lowest passing mean of 90.88. The training code reproduces the published score within its
+margin.
+
+| Seed | Precision | Recall | Micro F1 |
+|---|---|---|---|
+| 1 | 90.41 | 91.96 | 91.18 |
+| 2 | 90.66 | 92.25 | 91.44 |
+| 3 | 90.24 | 91.87 | 91.05 |
+| 4 | 90.29 | 91.91 | 91.09 |
+| 5 | 89.94 | 92.00 | 90.96 |
+| Mean | 90.31 | 92.00 | 91.15 |
+| Standard deviation | 0.26 | 0.15 | 0.18 |
+
+The seeds are close to each other: the lowest is seed 5 with 90.96 and the highest is
+seed 2 with 91.44. Recall is above precision in every seed.
+
+The mean of each class over the five seeds:
+
+| Class | Precision | Recall | F1 |
+|---|---|---|---|
+| PER | 96.00 | 95.88 | 95.94 |
+| ORG | 87.92 | 91.03 | 89.45 |
+| LOC | 93.04 | 93.09 | 93.07 |
+| MISC | 77.50 | 82.74 | 80.03 |
+
+MISC, the class of the other names, is the hardest, with an F1 of 80.03. People are found
+best, with 95.94.
+
+`seqeval` gives the same counts as the pipeline for each class in all five seeds.
+
+The run was made on 2026-12-17 at the commit `b066665`, on one NVIDIA L4, and took about
+an hour and a half. The tagger's code has changed a little since. Predicting the test set
+again with the newer code gave the same spans for all five seeds.
+
+### The export for a CPU
+
+The model of seed 1, exported as `docs/spec/tagger.md` describes:
+
+| Model | Size of its folder | Development micro F1 | Test micro F1 |
+|---|---|---|---|
+| Full | 413 MiB | **95.12** | 91.18 |
+| 8-bit | **105 MiB** | 94.94 | **91.20** |
+
+<sub>Bold marks the better of the two models.</sub>
+
+The 8-bit model is a quarter of the size of the full one, and scores about the same on both
+sets.
+
+Milliseconds for a sentence of the test set, from text in to spans out, on the CPU of an
+Apple M5 Pro:
+
+| Threads | Model | Up to 100 characters: median | 95th percentile | 101 to 1,000 characters: median | 95th percentile |
+|---|---|---|---|---|---|
+| 1 | Full | 4.98 | **7.08** | 11.32 | **14.21** |
+| 1 | 8-bit | **4.03** | 7.78 | **10.36** | 15.81 |
+| 4 | Full | 4.07 | 5.09 | 7.76 | 9.74 |
+| 4 | 8-bit | **2.57** | **4.34** | **5.92** | **8.55** |
+
+<sub>Bold marks the better of the two models with the same number of threads.</sub>
+
+With four threads the 8-bit model is faster in every column. With one thread it is faster
+in the median and slower in the 95th percentile. The times, and the 8-bit model's scores,
+can differ on another processor.

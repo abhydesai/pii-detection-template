@@ -87,7 +87,7 @@ data files not counted.
       package, with their tests, for `reference/runpod/`.
 - [x] 4.2.2 The tagger decides per word: `words.py`, the spans from the mean of a word's
       tokens, and the count of labels that end inside a word.
-- [ ] 4.3 The run. The trial on the developer's machine, then five seeds on a rented GPU
+- [x] 4.3 The run. The trial on the developer's machine, then five seeds on a rented GPU
       with `reference/runpod/`, on the developer's go. Then the export of one seed's
       model, its 8-bit score and the CPU timings. The results go into the use case's
       `README.md`.
@@ -172,7 +172,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 3 and steps 4.1 to 4.2.2 are done. Start at step 4.3.
+Stages 0 to 4 are done. Start at step 5.1.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each
