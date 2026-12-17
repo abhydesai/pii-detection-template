@@ -1,8 +1,20 @@
-# The scan of the working folder reads the local keys file, which git ignores, so this
-# leaves it out. The scans of commits read `.gitleaks.toml` and do report a committed one.
+# The scan of the working folder also reads files that git ignores, so this leaves out the
+# local keys file and the folders that hold home folder paths on each machine. The scans
+# of commits read `.gitleaks.toml` alone, so they report such a file if it is committed.
 [extend]
 path = ".gitleaks.toml"
 
 [[allowlists]]
 description = "The local keys file, which git ignores"
 paths = ['''^(?:\./)?\.env$''']
+
+[[allowlists]]
+description = "Home folder paths in files that tools write and git ignores"
+targetRules = ["home-folder-path"]
+paths = [
+  '''(?:^|/)(?:\.venv|node_modules|\.ruff_cache|\.pytest_cache|__pycache__)/''',
+  '''^(?:\./)?(?:planning|panels|briefs|\.scratch)/''',
+  '''^(?:\./)?ai-code-review-findings(?:\.answers/|\.json$)''',
+  '''^(?:\./)?\.claude/(?:settings\.local\.json$|worktrees/)''',
+  '''(?:^|/)use_cases/[^/]+/(?:data|runs)/''',
+]
