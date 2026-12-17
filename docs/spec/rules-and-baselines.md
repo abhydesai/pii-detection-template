@@ -14,12 +14,17 @@ predictor:
     rules:
       - name: card_number
         label: CARD
-        pattern: '\b\d(?:[ -]?\d){12,18}\b'
+        pattern: '\b[2-6](?:[ -]?\d){12,18}\b'
         validator: luhn            # optional: a named check on the matched text
         score: 0.9                 # the score its spans carry
+      - name: iban
+        label: IBAN
+        pattern: '\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b'
+        validator: iban
+        score: 1.0
       - name: phone
         label: PHONE
-        pattern: '(?<![\w+])\+?\(?\d(?:[ ()-]{0,2}\d){6,14}\b'
+        pattern: '(?<![\w+])\+?\(?\d(?:[ .()-]{0,2}\d){6,14}\b'
         validator: phone
         region: GB                 # optional: the country of a number without a `+`
         score: 0.6
@@ -29,8 +34,11 @@ predictor:
   score its spans carry.
 - A validator is a named function that takes the matched text and says whether it is well
   formed. Built: `luhn` for card numbers, `iban` through `python-stdnum`, and `phone`
-  through `phonenumbers`. A match that fails its validator is dropped, and no shorter
-  match is looked for inside it.
+  through `phonenumbers`. A match that fails its validator is dropped.
+- A pattern can take in digits that follow a number, as in `4111 1111 1111 1111 12/27`. So
+  when a match fails, its shorter ends are tried, the longest first, and then the search
+  goes on from the next word. An end or a start is never inside a run of letters and
+  digits.
 - `phone` checks a number that starts with `+` and its country's code. A number written
   without them needs the rule's `region`, and is dropped when the rule has none. For
   several countries, write a rule for each.

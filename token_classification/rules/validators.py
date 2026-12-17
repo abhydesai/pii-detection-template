@@ -8,7 +8,10 @@ from stdnum.util import clean
 
 
 def is_card_number(text: str, region: str | None = None) -> bool:
-    """Return whether the digits pass the check that card numbers have at their end."""
+    """Return whether the digits pass the check that card numbers have at their end.
+
+    How many digits there are, and which, is left to the rule's pattern.
+    """
     return luhn.is_valid(clean(text, " -"))  # it knows the other spaces and dashes too
 
 
@@ -21,7 +24,8 @@ def is_phone_number(text: str, region: str | None = None) -> bool:
     """Return whether the number is one that its country gives out.
 
     `region` is the country of a number written without `+` and its country's code.
-    Without a region such a number is refused.
+    Without a region such a number is refused. An extension and letters in place of digits
+    are taken as `phonenumbers` takes them.
     """
     try:
         return phonenumbers.is_valid_number(phonenumbers.parse(text, region))

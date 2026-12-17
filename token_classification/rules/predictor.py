@@ -43,19 +43,45 @@ class RulesPredictor:
         return [join((0, span) for span in self._find(r.text)) for r in records]
 
     def _find(self, text: str) -> Iterator[Span]:
-        """Return every rule's spans, which can overlap.
-
-        A match that is empty or fails its validator is dropped, and the search goes on
-        after it. This does not look for a shorter match inside one that failed.
-        """
+        """Return every rule's spans, which can overlap."""
         for rule, pattern in self._rules:
-            for match in pattern.finditer(text):
-                if not match[0]:
-                    continue
-                if rule.validator is None or VALIDATORS[rule.validator](
-                    match[0], rule.region
-                ):
-                    yield Span(match.start(), match.end(), rule.label, rule.score)
+            for start, end in _find_valid(rule, pattern, text):
+                yield Span(start, end, rule.label, rule.score)
+
+
+def _find_valid(
+    rule: Rule, pattern: re.Pattern[str], text: str
+) -> Iterator[tuple[int, int]]:
+    """Return the start and the end of each match that passes the rule's validator.
+
+    A pattern can take in digits that follow a number, such as a card's expiry date. When
+    the match fails, its shorter ends are tried, the longest first, and then the search
+    goes on from the next word. This covers ends and starts between words, and does not
+    look for a number inside a longer run of letters and digits.
+    """
+    validate = VALIDATORS[rule.validator] if rule.validator else None
+    at = 0
+    while at < len(text) and (match := pattern.search(text, at)):
+        start = match.start()
+        for found in _shorten(match):
+            if found[0] and (validate is None or validate(found[0], rule.region)):
+                yield found.span()
+                at = found.end()
+                break
+        else:
+            at = start + 1
+            while match[0] and text[at - 1 : at + 1].isalnum() and at < len(text):
+                at += 1
+
+
+def _shorten(match: re.Match[str]) -> Iterator[re.Match[str]]:
+    """Return the match, then the pattern's matches that end at an earlier word's end."""
+    yield match
+    text = match.string
+    for end in range(match.end() - 1, match.start(), -1):
+        between_words = text[end - 1].isalnum() and not text[end].isalnum()
+        if between_words and (shorter := match.re.match(text, match.start(), end)):
+            yield shorter
 
 
 def load(
@@ -89,6 +115,6 @@ def _find_problem(rule: Rule, classes: Sequence[str]) -> str | None:
         return f"its region {rule.region} is not a country's two letters, as in GB"
     try:
         re.compile(rule.pattern)
-    except re.error as error:
+    except (re.error, OverflowError) as error:
         return f"its pattern is not a regular expression: {error}"
     return None

@@ -14,7 +14,7 @@ CLASSES = ["CARD", "IBAN", "PHONE"]
 RULES = yaml.safe_load(r"""
 - name: card_number
   label: CARD
-  pattern: '\b\d(?:[ -]?\d){12,18}\b'
+  pattern: '\b[2-6](?:[ -]?\d){12,18}\b'
   validator: luhn
   score: 0.9
 - name: iban
@@ -24,7 +24,7 @@ RULES = yaml.safe_load(r"""
   score: 1
 - name: phone
   label: PHONE
-  pattern: '(?<![\w+])\+?\(?\d(?:[ ()-]{0,2}\d){6,14}\b'
+  pattern: '(?<![\w+])\+?\(?\d(?:[ .()-]{0,2}\d){6,14}\b'
   validator: phone
   region: GB
   score: 0.6
@@ -46,9 +46,23 @@ def find(text: str, rules: list[dict[str, Any]] = RULES) -> list[tuple[str, str]
         ("DE89370400440532013000", [("IBAN", "DE89370400440532013000")]),
         ("Call +1 650-253-0000 now", [("PHONE", "+1 650-253-0000")]),
         ("Call (020) 7946 0018.", [("PHONE", "(020) 7946 0018")]),
+        ("Call 020.7946.0018.", [("PHONE", "020.7946.0018")]),
+        # A number with others beside it.
+        ("4111 1111 1111 1111 12/27", [("CARD", "4111 1111 1111 1111")]),
+        ("Card 4111 1111 1111 1111 123 cvv", [("CARD", "4111 1111 1111 1111")]),
+        (
+            "DE89 3704 0044 0532 0130 00 EUR 500",
+            [("IBAN", "DE89 3704 0044 0532 0130 00")],
+        ),
+        ("2024-01-15 07911 123456", [("PHONE", "07911 123456")]),
+        (
+            "020 7946 0018 07911 123456 (2 lines)",
+            [("PHONE", "020 7946 0018"), ("PHONE", "07911 123456")],
+        ),
+        ("41111111111111111", []),  # a run of digits is not cut
         # Look-alikes: the right form, and a wrong check digit, country or number.
         ("Order 4111 1111 1111 1112", []),
-        ("GB83 WEST 1234 5698 7654 32", []),
+        ("DE88370400440532013000", []),
         ("XX82WEST12345698765432", []),
         ("Ticket 1234567", []),
         ("+999 650 253 0000", []),
@@ -94,6 +108,7 @@ def test_each_record_has_its_own_spans_with_the_rules_score() -> None:
     [
         ({"label": "NAME"}, "the rule card_number: its label NAME is not a class"),
         ({"pattern": "("}, "card_number: its pattern is not a regular expression"),
+        ({"pattern": "a{99999999999999}"}, "its pattern is not a regular expression"),
         ({"validator": "lunh"}, "its validator lunh is not one of luhn, iban, phone"),
         ({"region": "GB"}, "a region goes with the validator phone"),
         ({"validator": "phone", "region": "UK"}, "its region UK is not a country's"),
