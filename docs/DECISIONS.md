@@ -125,3 +125,11 @@ built.
   labels in the share of spans it reports as lost.
 - Rejected or not built: the tokenizer's own words. Those of some tokenizers hold the
   punctuation next to a word, so a name before a comma could not be found.
+
+### 2026-12-17: the TAB target is a mean token F1 of 0.876 over three seeds, with no margin
+
+- Why: 0.876 is worked out from the recall and the precision of the paper's fine-tuned
+  Longformer on the test set. The paper weights its loss towards recall and this tagger
+  does not. On the development set the paper's F1 without the weight is 0.891, against
+  0.859 with it, so a run that reproduces the paper is expected above the target.
+- Rejected or not built: a margin of 0.020, with which a mean of 0.856 would have passed.

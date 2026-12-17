@@ -26,6 +26,7 @@ def score(
   interval. It is written to `metrics.json`, where an interval is `[low, high]` or `null`.
 - A use case's own scorer can return an object of its own in place of `Metrics`. Evaluate
   calls only its `to_json()`, so a benchmark's own measures go into `metrics.json` too.
+  The use case's `README.md` says which of them have an interval.
 - `score_records` in `scoring/intervals.py` makes the `Metrics` and the intervals from a
   function that counts one record. Both scorers here are built on it.
 

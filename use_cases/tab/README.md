@@ -16,11 +16,11 @@ table 8, with the token F1 worked out here from the recall and the precision:
 
 | Target | Seeds | Margin | Lowest passing mean |
 |---|---|---|---|
-| 0.876 token F1 on the test set | 3 | 0.020 | 0.856 |
+| 0.876 token F1 on the test set | 3 | None | 0.876 |
 
-The run passes when the mean of the seeds' token F1 is 0.856 or higher. The target and the
-margin were written before the run. The four other scores are reported beside the paper's
-and decide nothing.
+The run passes when the mean of the seeds' token F1 is 0.876 or higher, with the mean not
+rounded. The target was written before the run. The four other scores are reported beside
+the paper's and decide nothing.
 
 The test is on the F1 because the paper trains for recall: a token to mask that is missed
 costs ten times as much in its loss as one masked without need. The tagger here has no such
@@ -36,9 +36,9 @@ the development set, in table 7, again with the F1 worked out here:
 
 <sub>Bold marks the better of the two numbers.</sub>
 
-Without the weight the F1 is higher, 0.891 against 0.859. The target is therefore easier to
-reach for this tagger than for the paper's model, and the development scores of the run are
-to be read beside the second row.
+Without the weight the F1 is higher, 0.891 against 0.859. A run that reproduces the paper is
+therefore expected above the target, so the target has no margin. The development scores of
+the run are to be read beside the second row.
 
 What the paper says of its training, and what `settings.yaml` has:
 
@@ -62,11 +62,12 @@ the two general scorers' results under `exact_match` and `character_level`.
 | `direct_entity_recall` | The share of the direct identifiers, such as a name or a case number, with every mention masked |
 | `quasi_entity_recall` | The same for quasi identifiers, such as a date or a place |
 | `token_precision` | The share of the masked words that the annotator masked too |
-| `token_f1` | The harmonic mean of the token recall and the token precision |
+| `token_f1` | The harmonic mean of the token recall and the token precision, and 0 when nothing is masked |
 
 - The two recalls at the top count every annotation of a person, place or other entity of
   which at least one annotation is to be masked, as the benchmark's code does.
-- `metrics.json` has a 95% interval for each measure except the token F1.
+- `metrics.json` has a 95% interval for each measure except the token F1, under
+  `intervals`.
 - Where several people annotated a document, the scores are totals over them, as in the
   paper.
 - Punctuation and words that say little, such as "the" and "of", may stay readable inside

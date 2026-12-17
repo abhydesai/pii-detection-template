@@ -148,9 +148,10 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   the paid run. The F1 is worked out from the recall of 0.919 and the precision of 0.836
   in the paper's row for its fine-tuned baseline on the test set. It is the F1 because the
   paper weights its training towards recall and this tagger does not. The paper's own
-  scores on the development set are higher in F1 without the weight, so the target is
-  easier for this tagger. The use case's `README.md` has those scores beside the target.
+  scores on the development set are higher in F1 without the weight, so a run that
+  reproduces the paper is expected above the target, and the target has no margin. The use
+  case's `README.md` has those scores beside the target.
 
 | Target | Source | Seeds | Margin | Lowest passing mean |
 |---|---|---|---|---|
-| 0.876 token F1 on the test set | Longformer in table 8 of the benchmark's paper | 3 | 0.020 | 0.856 |
+| 0.876 token F1 on the test set | Longformer in table 8 of the benchmark's paper | 3 | None | 0.876 |
