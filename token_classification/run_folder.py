@@ -48,7 +48,7 @@ def find_run_folders(paths: Iterable[Path | None]) -> list[Path]:
         folder: None
         for path in paths
         if path is not None
-        for folder in (path, path.parent)
+        for folder in (path.resolve(), path.resolve().parent)
         if (folder / "run.json").is_file()
     }
     return list(found)

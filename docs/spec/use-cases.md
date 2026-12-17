@@ -70,8 +70,8 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
 - A reader parses the dataset's own files from `folder`, which is `data/<name>/`. A reader
   never fetches anything.
 - When that folder is missing, Prepare downloads the one file at `source` into it, and
-  unpacks it there when `source` ends in `.zip`. It checks the file's hash on every run. A
-  file with another hash is refused.
+  unpacks it there when the file's name in `source` ends in `.zip`. It checks the file's
+  hash on every run. A file with another hash is refused.
 - A reader returns the dataset's own labels. Prepare applies the label map and then checks
   every record.
 - A reader may write files of its own into `run_folder`, the folder of the prepare run,
