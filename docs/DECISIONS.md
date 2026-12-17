@@ -90,3 +90,8 @@ built.
   (arXiv 2212.09747), which is the setup this tagger has.
 - Rejected or not built: the BERT paper's 92.4, which fed document context to the model.
 
+### 2026-12-16: the repo has all five community files of agent-repo-template 2026-12-13
+
+- Why: the repo is public. They are the code of conduct, the contributing guide, the
+  security policy, the issue forms and the pull request template.
+- Rejected or not built: none was declined.

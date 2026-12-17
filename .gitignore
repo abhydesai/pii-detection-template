@@ -13,3 +13,18 @@ ai-code-review-findings.answers/
 
 # The records of Planning Desk.
 planning/
+
+# Only the shared settings file under .claude/ is tracked.
+.claude/*
+!.claude/settings.json
+
+# A use case's downloaded datasets and its run folders.
+use_cases/*/data/
+runs/
+
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage

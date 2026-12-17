@@ -8,9 +8,20 @@ classes, its datasets and how to read them, and four commands prepare the data, 
 predictor, predict and evaluate. A predictor can be a trained model, rules, or several
 joined.
 
-The project is a template: a small working project to start from. It is not built yet.
-`docs/SPEC.md` says how it works, and `docs/work/build-token-classification-pipeline.md`
-is the plan it is built from.
+The project is a template: a small working project to start from. `docs/SPEC.md` says
+how it works.
+
+## Set up
+
+It needs [uv](https://docs.astral.sh/uv/), which installs Python and the packages.
+
+```
+uv sync
+```
+
+The checks also need Node.js and [gitleaks](https://github.com/gitleaks/gitleaks).
+`npm run check` runs the formatter, the linter, the type checker, the secrets scan and
+the tests. `uv run lefthook install` sets up the pre-commit hook.
 
 ## Documents
 
