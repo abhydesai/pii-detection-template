@@ -74,7 +74,7 @@ data files not counted.
       scores.
 - [x] 3.3 Fit and load on a tiny model, the Fit command and `--trial`.
 - [x] 3.4 Thresholds on the development records.
-- [ ] 3.5 The export to ONNX with the 8-bit file, the predictor on ONNX Runtime, and the
+- [x] 3.5 The export to ONNX with the 8-bit file, the predictor on ONNX Runtime, and the
       timing command.
 
 **Stage 4: CoNLL-2003**
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0, 1 and 2 and steps 3.1 to 3.4 are done. Start at step 3.5.
+Stages 0 to 3 are done. Start at step 4.1.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

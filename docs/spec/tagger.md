@@ -115,6 +115,15 @@ for each, `full/predictor/` and `8-bit/predictor/`. Predict takes `full/` or `8-
 - `export.json` holds the micro F1 under exact match of the full and the 8-bit file on
   those records. They are measured on the machine that exports, and the 8-bit file can
   score differently on another kind of processor.
-- `uv run python -m token_classification.tagger.timing` times prediction on a CPU, from
-  text in to spans out, at a fixed number of threads after a warm-up. It reports the
-  median and the 95th percentile per record, by length of text.
+
+`uv run python -m token_classification.tagger.timing --use-case <folder>
+--fit-run <full/ or 8-bit/> --records <file> --threads <number>` times an exported
+predictor on a CPU, from text in to spans out.
+
+- Each record is predicted alone, after a warm-up on the file's first 20 records that is
+  not timed. The number of threads is 1 when it is not given.
+- `timing.json`, in a run folder under `runs/timing/`, holds the number of threads and the
+  median and the 95th percentile in milliseconds per record. They are given by length of
+  text: up to 100, 1,000 and 10,000 characters, and over that. Each group has its number
+  of records, and one with none is left out.
+- The times are those of the machine that ran the command.

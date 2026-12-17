@@ -16,7 +16,8 @@ from token_classification.predict import predict_spans
 from token_classification.record_files import read_records
 from token_classification.records import Record, Span, check_labelled, check_records
 from token_classification.run_folder import create_run_folder, find_run_folders
-from token_classification.scoring.exact_match import score
+from token_classification.scoring.exact_match import count
+from token_classification.scoring.metrics import Counts
 from token_classification.tagger.predictor import (
     ONNX_FILE,
     build_tagger,
@@ -24,7 +25,7 @@ from token_classification.tagger.predictor import (
     load,
 )
 from token_classification.tagger.torch_model import load_torch_model, takes_type_ids
-from token_classification.use_case import InvalidSettings, UseCase, load_use_case
+from token_classification.use_case import InvalidSettings, load_use_case
 
 
 def export(use_case_folder: Path, fit_run: Path, records_file: Path) -> Path:
@@ -37,6 +38,8 @@ def export(use_case_folder: Path, fit_run: Path, records_file: Path) -> Path:
     records = read_records(records_file)
     check_records(records, use_case.classes, use_case.has_question)
     check_labelled(records)
+    if not records:
+        raise InvalidSettings(f"{records_file} has no records to check the export on")
     fitted = fit_run / "predictor"
     check_classes(fitted, use_case.classes)
     if (fitted / ONNX_FILE).is_file():
@@ -52,31 +55,29 @@ def export(use_case_folder: Path, fit_run: Path, records_file: Path) -> Path:
         find_run_folders([fit_run, records_file]),
     )
     full, small = (run_folder / name / "predictor" for name in ("full", "8-bit"))
-    for folder in (full, small):
-        folder.mkdir(parents=True)
-        for name in ("tagger.json", "tokenizer.json"):
-            shutil.copyfile(fitted / name, folder / name)
-    _write_onnx(fitted, full / ONNX_FILE)
-    quantize_dynamic(full / ONNX_FILE, small / ONNX_FILE, weight_type=QuantType.QInt8)
-
-    expected = predict_spans(original, records, use_case.classes)
-    found = {
-        name: predict_spans(load(folder, {}, use_case.classes), records, use_case.classes)
-        for name, folder in (("full", full), ("8-bit", small))
-    }
     try:
+        for folder in (full, small):
+            folder.mkdir(parents=True)
+            for name in ("tagger.json", "tokenizer.json"):
+                shutil.copyfile(fitted / name, folder / name)
+        _write_onnx(fitted, full / ONNX_FILE)
+        quantize_dynamic(full / ONNX_FILE, small / ONNX_FILE, weight_type=QuantType.QInt8)
+        expected = predict_spans(original, records, use_case.classes)
+        found = {
+            name: predict_spans(
+                load(folder, {}, use_case.classes), records, use_case.classes
+            )
+            for name, folder in (("full", full), ("8-bit", small))
+        }
         _check_same_spans(records, expected, found["full"])
-    except CheckFailed:
-        # So that Predict cannot be given a model that was refused.
-        shutil.rmtree(full)
-        shutil.rmtree(small)
+    except BaseException:
+        # So that Predict cannot be given a model that was not checked.
+        shutil.rmtree(full, ignore_errors=True)
+        shutil.rmtree(small, ignore_errors=True)
         raise
     report = {
         "records": len(records),
-        "micro_f1": {
-            name: _micro_f1(records, spans, use_case, records_file.parent)
-            for name, spans in found.items()
-        },
+        "micro_f1": {name: _micro_f1(records, spans) for name, spans in found.items()},
     }
     text = json.dumps(report, indent=2) + "\n"
     (run_folder / "export.json").write_text(text, "utf-8")
@@ -121,14 +122,12 @@ def _check_same_spans(
         )
 
 
-def _micro_f1(
-    records: Sequence[Record],
-    spans: Sequence[Sequence[Span]],
-    use_case: UseCase,
-    records_folder: Path,
-) -> float | None:
-    by_id = {record.id: found for record, found in zip(records, spans, strict=True)}
-    return score(records, by_id, use_case, records_folder).micro().ratios()["f1"]
+def _micro_f1(records: Sequence[Record], found: Sequence[Sequence[Span]]) -> float | None:
+    """Return the F1 over all classes under exact match."""
+    total = Counts()
+    for record, spans in zip(records, found, strict=True):
+        total = sum(count(record.spans or (), spans).values(), total)
+    return total.ratios()["f1"]
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
