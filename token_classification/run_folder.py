@@ -39,7 +39,11 @@ def create_run_folder(
 
 
 def find_run_folders(paths: Iterable[Path | None]) -> list[Path]:
-    """Return the run folders among the paths, or that hold them, each one once."""
+    """Return the run folders among the paths, or that hold them, each one once.
+
+    Only a path and the folder it is directly in are looked at, since a command writes the
+    files another one reads at the top of its run folder.
+    """
     found = {
         folder: None
         for path in paths

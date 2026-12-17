@@ -20,7 +20,11 @@ from token_classification.use_case import load_use_case
 def predict(
     use_case_folder: Path, records_file: Path, fit_run: Path | None = None
 ) -> Path:
-    """Write the spans of every record of the file, and return the run folder."""
+    """Write the spans of every record of the file, and return the run folder.
+
+    This refuses a fit run with no predictor in it. It does not look into that folder,
+    which is the predictor's own to check.
+    """
     use_case = load_use_case(use_case_folder)
     records = read_records(records_file)
     check_records(records, use_case.classes, use_case.has_question)
@@ -46,7 +50,11 @@ def predict(
 def predict_spans(
     predictor: Predictor, records: Sequence[Record], classes: Sequence[str]
 ) -> list[list[Span]]:
-    """Return the predictor's spans for each record, checked. It is shown no labels."""
+    """Return the predictor's spans for each record, checked. It is shown no labels.
+
+    This covers a list of the wrong length and spans that break the contract, the usual
+    faults of a new predictor. It does not check the type of everything returned.
+    """
     predictions = predictor.predict([replace(record, spans=None) for record in records])
     if len(predictions) != len(records):
         raise InvalidPredictions(

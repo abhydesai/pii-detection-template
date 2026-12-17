@@ -73,7 +73,8 @@ class FittablePredictor(Predictor, Protocol):
   with the record's id when they do not.
 - A predictor is made by a function the use case's settings name:
   `load(folder: Path | None, settings, classes) -> Predictor`. A predictor with no fit,
-  such as rules, is loaded with `folder` of `None`.
+  such as rules, is loaded with `folder` of `None`. The load function of a predictor that
+  needs a fit raises `InvalidSettings` for `None`, naming `--fit-run`.
 - A predictor that uses thresholds sets them on the development records during fit and
   writes them into its folder. Loading applies them. Evaluate never sets one.
 - What is inside a predictor does not show here: tokens, tags, windows and probabilities
