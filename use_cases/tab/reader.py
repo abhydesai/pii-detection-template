@@ -23,6 +23,10 @@ def read_tab(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
     them all as right. So a record is one document as one person annotated it, and its
     group is the document. A line of `annotations.jsonl` holds a record's id, its
     annotator and every mention that person marked, in the dataset's order.
+
+    This refuses a missing file, a mention whose words are not at its offsets and one of
+    an unknown identifier type. It does not try to cover every possible file, since
+    Prepare checks the hash of the download.
     """
     parts: dict[str, list[Record]] = {}
     lines = []
@@ -56,12 +60,7 @@ def _find_file(folder: Path, name: str) -> Path:
 def _read_mention(
     mention: Mapping[str, Any], text: str, record_id: str
 ) -> dict[str, Any]:
-    """Return what is kept of a mention.
-
-    This refuses a mention whose words are not at its offsets and one of an unknown
-    identifier type. It does not try to cover every possible file, since Prepare checks
-    the hash of the one it reads.
-    """
+    """Return what is kept of a mention."""
     start, end = mention["start_offset"], mention["end_offset"]
     name = f"{record_id}: the mention {mention['entity_mention_id']}"
     if text[start:end] != mention["span_text"]:

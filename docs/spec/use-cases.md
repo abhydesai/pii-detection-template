@@ -127,8 +127,9 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   offsets, an entity type and whether it must be masked.
 - **Record and group:** several people annotated some of the documents, each alone, and
   the benchmark takes them all as right. A record is one document as one person annotated
-  it, and its group is the document. The paper trains in the same way, and its scores on
-  the test set are totals over the annotators.
+  it, and its group is the document. The paper describes its training in the same way,
+  though its published script gives every copy of a document the last annotator's masks.
+  Its scores on the test set are totals over the annotators.
 - **Overlapping annotations:** where two annotations to mask overlap, the reader makes one
   span of them, which masks the same characters.
 - **Classes:** one class, `MASK`, for a span an annotator marked as a direct or a quasi
