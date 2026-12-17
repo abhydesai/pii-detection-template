@@ -1,7 +1,7 @@
 """Counts of right, wrong and missed, and the ratios and totals made from them."""
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 
@@ -33,11 +33,18 @@ class Counts:
         }
 
 
+# Where a ratio stands in `metrics.json`, such as ("classes", "PER", "f1").
+type RatioName = tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class Metrics:
-    """The counts of each class, and the totals over the classes."""
+    """The counts of each class, the totals over the classes, and their intervals."""
 
     classes: Mapping[str, Counts]
+    intervals: Mapping[RatioName, tuple[float, float] | None] = field(
+        default_factory=dict
+    )
 
     def micro(self) -> Counts:
         """Return the counts summed over the classes."""
@@ -51,22 +58,36 @@ class Metrics:
             for name in Counts().ratios()
         }
 
+    def ratios(self) -> dict[RatioName, float | None]:
+        """Return every ratio of the classes and the totals by its name."""
+        scopes: dict[RatioName, dict[str, float | None]] = {
+            **{("classes", name): c.ratios() for name, c in self.classes.items()},
+            ("micro",): self.micro().ratios(),
+            ("macro",): self.macro(),
+        }
+        return {
+            (*scope, name): value
+            for scope, ratios in scopes.items()
+            for name, value in ratios.items()
+        }
+
     def to_json(self) -> dict[str, Any]:
         """Return what `metrics.json` holds."""
         return {
-            "classes": {name: _to_json(counts) for name, counts in self.classes.items()},
-            "micro": _to_json(self.micro()),
-            "macro": self.macro(),
+            "classes": {
+                name: asdict(counts) | self._ratios_to_json("classes", name)
+                for name, counts in self.classes.items()
+            },
+            "micro": asdict(self.micro()) | self._ratios_to_json("micro"),
+            "macro": self._ratios_to_json("macro"),
         }
 
-
-def _to_json(counts: Counts) -> dict[str, Any]:
-    return {
-        "true_positives": counts.true_positives,
-        "false_positives": counts.false_positives,
-        "false_negatives": counts.false_negatives,
-        **counts.ratios(),
-    }
+    def _ratios_to_json(self, *scope: str) -> dict[str, Any]:
+        ratios = {
+            name[-1]: value for name, value in self.ratios().items() if name[:-1] == scope
+        }
+        intervals = {name: self.intervals.get((*scope, name)) for name in ratios}
+        return {**ratios, "intervals": intervals}
 
 
 def _mean(values: Iterable[float]) -> float | None:

@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from token_classification.record_files import read_predictions, read_records
+from token_classification.record_files import read_predictions, read_records, write_lines
 from token_classification.records import (
     InvalidPredictions,
     InvalidRecord,
@@ -15,6 +15,7 @@ from token_classification.records import (
     check_spans,
 )
 from token_classification.run_folder import create_run_folder, find_run_folders
+from token_classification.scoring.errors import list_errors
 from token_classification.use_case import UseCase, load_function, load_use_case
 
 
@@ -25,7 +26,7 @@ def evaluate(use_case_folder: Path, records_file: Path, predictions_file: Path) 
     _check_labelled(records, use_case)
     predictions = _match(records, read_predictions(predictions_file), use_case.classes)
     score = load_function(use_case.scorer, use_case_folder)
-    metrics = score(records, predictions, use_case, records_file.parent)
+    # Before the scoring, so it copies the settings that were just read.
     run_folder = create_run_folder(
         use_case_folder,
         "evaluate",
@@ -37,8 +38,13 @@ def evaluate(use_case_folder: Path, records_file: Path, predictions_file: Path) 
         },
         find_run_folders([records_file, predictions_file]),
     )
+    # Resolved, so the files beside the records are found through a link to them.
+    records_folder = records_file.resolve().parent
+    metrics = score(records, predictions, use_case, records_folder)
     text = json.dumps(metrics.to_json(), indent=2, allow_nan=False) + "\n"
     (run_folder / "metrics.json").write_text(text, "utf-8")
+    around = use_case.evaluation.characters_around
+    write_lines(run_folder / "errors.jsonl", list_errors(records, predictions, around))
     return run_folder
 
 

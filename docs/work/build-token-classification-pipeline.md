@@ -64,7 +64,7 @@ data files not counted.
       looks spans up in a dictionary. The Predict command.
 - [x] 2.2 `scoring/metrics.py`: the counts and the totals. `scoring/exact_match.py` with
       the `seqeval` test. The Evaluate command with its id checks.
-- [ ] 2.3 `scoring/character_level.py`, the intervals by group, and `errors.jsonl`.
+- [x] 2.3 `scoring/character_level.py`, the intervals by group, and `errors.jsonl`.
       Proof: the toy use case runs Prepare, Predict and Evaluate from the command line.
 
 **Stage 3: the tagger**
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 and 1 and steps 2.1 and 2.2 are done. Start at step 2.3.
+Stages 0, 1 and 2 are done. Start at step 3.1.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
 "Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with
