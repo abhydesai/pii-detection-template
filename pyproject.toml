@@ -11,7 +11,7 @@ dependencies = ["pyyaml"]
 [dependency-groups]
 dev = [
     "lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "seqeval", "ty",
-    { include-group = "export" },
+    { include-group = "export" }, { include-group = "rules" },
 ]
 # What an exported tagger needs to predict. `transformers` takes no later `tokenizers`.
 infer = ["numpy", "onnxruntime", "tokenizers<0.24"]
@@ -19,6 +19,8 @@ infer = ["numpy", "onnxruntime", "tokenizers<0.24"]
 train = ["accelerate", "torch", "transformers", { include-group = "infer" }]
 # What the export to ONNX needs beside those two.
 export = ["onnx", "onnxscript", { include-group = "train" }]
+# What the rules predictor needs.
+rules = ["phonenumbers", "python-stdnum"]
 
 [build-system]
 requires = ["hatchling"]

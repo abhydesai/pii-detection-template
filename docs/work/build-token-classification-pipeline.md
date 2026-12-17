@@ -94,7 +94,7 @@ data files not counted.
 
 **Stage 5: rules, the join and the baselines**
 
-- [ ] 5.1 The rules predictor and its three validators.
+- [x] 5.1 The rules predictor and its three validators.
 - [ ] 5.2 `join_predictors.py`.
 - [ ] 5.3 The Presidio predictor, then the GLiNER predictor.
 
@@ -172,7 +172,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 4 are done. Start at step 5.1.
+Stages 0 to 4 and step 5.1 are done. Start at step 5.2.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each
