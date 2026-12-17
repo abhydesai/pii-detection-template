@@ -1,0 +1,27 @@
+# TAB, the Text Anonymization Benchmark: personal information to mask in court cases.
+name: tab
+classes: [MASK]
+has_question: false
+
+datasets:
+  - name: tab
+    reader: reader.py:read_tab
+    source: https://github.com/NorskRegnesentral/text-anonymization-benchmark/archive/558e09e26d6b36f5f78440074e6a233946d98bd9.zip
+    sha256: fc9925949e91b0eaf831fa8df0ad19ddc325d48e3aeae1e947d15872ba3eaa22
+    licence: MIT
+    split: official
+    label_map: {MASK: MASK}
+
+predictor:
+  fit: token_classification/tagger/fit.py:fit
+  load: token_classification/tagger/predictor.py:load
+  settings: # the encoder, window, epochs and learning rate of the benchmark's paper
+    encoder: allenai/longformer-base-4096
+    revision: 301e6a42cb0d9976a6d6a26a079fef81c18aa895
+    window_tokens: 4096
+    epochs: 2
+    learning_rate: 2e-5
+    batch_size: 1
+    seed: 1
+
+scorer: token_classification/scoring/exact_match.py:score

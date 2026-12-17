@@ -125,12 +125,19 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
 - **Data:** court cases of the European Court of Human Rights, under the MIT licence, with
   the dataset's own training, development and test parts. Each annotation has character
   offsets, an entity type and whether it must be masked.
+- **Record and group:** several people annotated some of the documents, each alone, and
+  the benchmark takes them all as right. A record is one document as one person annotated
+  it, and its group is the document. The paper trains in the same way, and its scores on
+  the test set are totals over the annotators.
+- **Overlapping annotations:** where two annotations to mask overlap, the reader makes one
+  span of them, which masks the same characters.
 - **Classes:** one class, `MASK`, for a span an annotator marked as a direct or a quasi
   identifier. This is the task the benchmark's paper trains its baseline on.
 - **Predictor:** the tagger on the encoder the paper's baseline uses.
 - **Scores:** the benchmark's own measures of recall and precision, in the use case's
   `scorer.py`, with the two general scorers beside them. The reader keeps
-  `annotations.jsonl` beside the records: each span's entity, its identifier type and its
-  annotator, which the benchmark's measures need.
+  `annotations.jsonl` beside the records. A line has a record's id, its annotator and
+  every annotation of that person, also those that are not to be masked, with its entity,
+  its entity type and its identifier type. The benchmark's measures need them.
 - **The target** is the paper's row for its fine-tuned baseline on the test set, copied
   into the use case's `README.md` from the paper before the paid run, with the margin.
