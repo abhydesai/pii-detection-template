@@ -1,7 +1,6 @@
 """A tiny encoder learns invented records, and is saved, loaded and run."""
 
 import json
-import math
 from pathlib import Path
 from typing import Any
 
@@ -65,15 +64,6 @@ def test_a_tiny_encoder_learns_its_records_and_gives_them_back_after_a_load(
     assert f1 == pytest.approx(best)
 
 
-def test_a_loss_that_is_no_number_is_reported_as_such(
-    settings: dict[str, Any], tmp_path: Path
-) -> None:
-    records = invented_records()
-    settings.update(epochs=2, learning_rate=1e30)
-    losses = fit(records, records[:4], settings, CLASSES, tmp_path / "predictor")
-    assert math.isnan(losses[-1])
-
-
 def test_the_same_seed_gives_the_same_model(
     settings: dict[str, Any], tmp_path: Path
 ) -> None:
@@ -98,6 +88,16 @@ def test_the_epoch_with_the_best_development_score_is_the_one_saved(
         fit(records, records[:4], settings, CLASSES, tmp_path / name)
         weights.append((tmp_path / name / "model.safetensors").read_bytes())
     assert weights[0] != weights[1]
+
+
+def test_a_training_whose_loss_is_no_number_fails_and_writes_no_predictor(
+    settings: dict[str, Any], tmp_path: Path
+) -> None:
+    records = invented_records()
+    settings.update(epochs=2, learning_rate=1e30)
+    with pytest.raises(InvalidSettings, match="the loss of epoch . is nan"):
+        fit(records, records[:4], settings, CLASSES, tmp_path / "predictor")
+    assert not (tmp_path / "predictor").exists()
 
 
 def test_records_it_cannot_learn_from_are_refused(

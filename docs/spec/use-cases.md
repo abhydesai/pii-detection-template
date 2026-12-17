@@ -49,7 +49,8 @@ evaluation:                # may be left out; these are the defaults
   characters_around: 30    # in errors.jsonl; 0 leaves the text out
 ```
 
-- **`classes`** are the labels a span can have.
+- **`classes`** are the labels a span can have. Each has a name that is not empty, is given
+  once and is not `drop`.
 - **`reader`**, **`predictor.fit`**, **`predictor.load`** and **`scorer`** are a file and a
   function in it. A path is looked up in the use case folder first and then from the
   repo's root.
