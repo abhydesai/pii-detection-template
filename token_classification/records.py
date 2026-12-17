@@ -24,6 +24,11 @@ class Record:
     spans: tuple[Span, ...] | None = None  # None: unlabelled. (): labelled, no spans
     group: str | None = None  # None: the record is its own group
 
+    @property
+    def group_key(self) -> tuple[str, str]:
+        """Return what its group is told apart by, so an id never equals a group."""
+        return ("id", self.id) if self.group is None else ("group", self.group)
+
 
 class InvalidRecord(ValueError):
     """A record that breaks a rule of the contract, with its id and the rule."""
