@@ -41,10 +41,14 @@ def scores_to_spans(
     if not offsets:
         return []
     probabilities = _softmax(scores)
-    # A run is a class, its tokens, and the probability of the class in each word.
-    runs: list[tuple[str, range, list[float]]] = []
+    # A run is a class, and the start, the end and the probability of the class of each
+    # of its words.
+    runs: list[tuple[str, list[tuple[int, int, float]]]] = []
     previous = None  # the class of the word before, if it has one
     for tokens in group_by_word(text, offsets):
+        start, end = offsets[tokens.start][0], offsets[tokens.stop - 1][1]
+        if not text[start:end].strip():
+            continue  # whitespace is no word, so it neither has a class nor ends a span
         mean = probabilities[tokens.start : tokens.stop].mean(axis=0)
         by_class = mean[1::2] + mean[2::2]  # `B-` and `I-`, which are side by side
         best = int(by_class.argmax())
@@ -53,26 +57,20 @@ def scores_to_spans(
             continue
         begin, inside = 1 + 2 * best, 2 + 2 * best
         label = tags[begin].removeprefix("B-")
-        # A token of whitespace can be in a span, and is no word of its score.
-        characters = text[offsets[tokens.start][0] : offsets[tokens.stop - 1][1]]
-        score = [float(by_class[best])] if characters.strip() else []
         first = probabilities[tokens.start]
-        if label == previous and first[inside] >= first[begin]:
-            _, earlier, found = runs[-1]
-            joined = range(earlier.start, tokens.stop)
-            runs[-1] = (label, joined, [*found, *score])
-        else:
-            runs.append((label, tokens, score))
+        if label != previous or first[inside] < first[begin]:
+            runs.append((label, []))
+        runs[-1][1].append((start, end, float(by_class[best])))
         previous = label
     spans: list[Span] = []
-    for label, tokens, found in runs:
+    for label, words in runs:
         # Some tokenizers give two tokens characters that overlap. What an earlier span
         # holds is left out here, so that two spans never overlap.
         taken = spans[-1].end if spans else 0
-        start = max(offsets[tokens.start][0], taken)
-        start, end = settle_ends(text, start, offsets[tokens.stop - 1][1])
-        if start < end and found:
-            spans.append(Span(start, end, label, min(float(np.mean(found)), 1.0)))
+        start, end = settle_ends(text, max(words[0][0], taken), words[-1][1])
+        if start < end:
+            score = np.mean([score for _, word_end, score in words if word_end > start])
+            spans.append(Span(start, end, label, min(float(score), 1.0)))
     return spans
 
 

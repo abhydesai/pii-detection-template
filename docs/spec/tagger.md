@@ -65,15 +65,17 @@ A span across the edge of a window is therefore predicted whole.
 ## From tags to spans
 
 - Each word is decided whole, so a span never holds a part of one. A word is a run of
-  letters and digits with their marks, and any other character is a word of its own. This
-  is read from the text and is the same for every tokenizer. A token that starts in the
+  letters and digits with their marks, and any other character is a word of its own. The
+  characters that join letters without being shown, such as the soft hyphen and the
+  zero-width joiner, stay inside the word. The zero-width space ends one. This is read
+  from the text and is the same for every tokenizer. A token that starts in the
   word the token before ends in goes with it. In a script written without spaces, such as
   Chinese, Japanese or Thai, every token is decided alone.
 - A word's probabilities are the mean of its tokens'. Its class is the one with the
   highest probability, `B-` and `I-` together, or none when `O` has at least as much.
 - A word continues the span before it when that span ends at the word before, has the same
   class, and the word's first token has `I-` at least as probable as `B-`. Otherwise it
-  starts a new span.
+  starts a new span. A token of whitespace alone is no word, so it ends no span.
 - A span runs from its first token's first character to its last token's last character.
   Whitespace at either end of the span is trimmed, since some tokenizers count the space
   before a word as part of the token. The marks on the last character that are characters
@@ -82,7 +84,8 @@ A span across the edge of a window is therefore predicted whole.
 - Some tokenizers give two tokens characters that overlap. A span leaves out the
   characters an earlier span holds, so two spans never overlap.
 - A span's score is the mean, over its words, of the probability of the span's class,
-  which is that of `B-` and `I-` together. The score ranks spans. It is not a calibrated
+  which is that of `B-` and `I-` together. A word that an earlier span holds is left out
+  of the mean. The score ranks spans. It is not a calibrated
   probability.
 
 ## Thresholds

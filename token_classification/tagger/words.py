@@ -8,7 +8,7 @@ from collections.abc import Sequence
 # Japanese and Chinese. A run of their letters is no word.
 _WITHOUT_SPACES = re.compile(
     "[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff"
-    "\u3005-\u3007\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
+    "\u3005-\u3007\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f"
     "\U00020000-\U0003ffff]"
 )
 
@@ -30,7 +30,8 @@ def group_by_word(text: str, offsets: Sequence[tuple[int, int]]) -> list[range]:
     A token goes with the one before when it starts in the word that one ends in. In a
     script without spaces every token is alone, and so is a token of whitespace. This
     covers the usual ways a text is written. It does not try to find the words of every
-    language.
+    language, or to keep a character and its mark together in a script without spaces, or
+    in faces drawn with characters.
     """
     words = _number_words(text)
     groups: list[range] = []
