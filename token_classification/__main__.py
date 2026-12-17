@@ -12,8 +12,9 @@ from token_classification.record_files import InvalidFile
 from token_classification.records import InvalidRecord
 from token_classification.use_case import InvalidSettings
 
-# What a mistake in the settings, the data or a path raises. Its message says what is
-# wrong, so it is shown alone. Any other error is a fault and keeps its traceback.
+# What the usual mistakes in the settings, the data or a path raise. Their messages say
+# what is wrong, so they are shown alone. This does not try to cover every possible one:
+# any other error keeps its traceback.
 _MISTAKES = (
     InvalidSettings,
     InvalidRecord,
@@ -21,6 +22,7 @@ _MISTAKES = (
     InvalidPredictions,
     DownloadFailed,
     FileNotFoundError,
+    NotADirectoryError,
 )
 
 

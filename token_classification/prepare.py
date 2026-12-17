@@ -21,8 +21,8 @@ from token_classification.use_case import (
 def prepare(use_case_folder: Path) -> Path:
     """Write the records of every dataset by part, and return the run folder.
 
-    The files are written once every record has passed its checks, so a run that fails
-    leaves none of them.
+    The files are written once every record has passed its checks, so a record that is
+    refused leaves none of them.
     """
     use_case = load_use_case(use_case_folder)
     sources = [
@@ -40,9 +40,9 @@ def prepare(use_case_folder: Path) -> Path:
     for dataset, read, folder in sources:
         for part, records in _split(dataset, read(folder, run_folder)).items():
             parts[part].extend(apply_label_map(records, dataset.label_map))
-    for part, records in parts.items():
-        if not records:
-            raise InvalidSettings(f"no dataset gives a record for the {part} part")
+    if not any(parts.values()):
+        raise InvalidSettings("the datasets hold no records")
+    for records in parts.values():
         check_records(records, use_case.classes, use_case.has_question)
     for part, records in parts.items():
         write_records(run_folder / f"{part}.jsonl", records)

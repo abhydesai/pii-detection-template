@@ -73,7 +73,8 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
 - A reader may write files of its own into `run_folder`, the folder of the prepare run,
   for a scorer of its use case to read. The pipeline does not read them.
 - The records of all the datasets go into the same three files. A dataset may leave a part
-  out, and Prepare fails when no dataset gives a record for a part.
+  out, such as one that has a test part alone. The check for one text in two parts is made
+  within a dataset that is split by group, and not between datasets.
 
 ## CoNLL-2003
 
