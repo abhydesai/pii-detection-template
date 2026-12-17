@@ -17,9 +17,14 @@ from token_classification.record_files import read_records
 from token_classification.records import Record, Span, check_labelled, check_records
 from token_classification.run_folder import create_run_folder, find_run_folders
 from token_classification.scoring.exact_match import score
-from token_classification.tagger.predictor import ONNX_FILE, build_tagger, load
+from token_classification.tagger.predictor import (
+    ONNX_FILE,
+    build_tagger,
+    check_classes,
+    load,
+)
 from token_classification.tagger.torch_model import load_torch_model, takes_type_ids
-from token_classification.use_case import UseCase, load_use_case
+from token_classification.use_case import InvalidSettings, UseCase, load_use_case
 
 
 def export(use_case_folder: Path, fit_run: Path, records_file: Path) -> Path:
@@ -33,7 +38,11 @@ def export(use_case_folder: Path, fit_run: Path, records_file: Path) -> Path:
     check_records(records, use_case.classes, use_case.has_question)
     check_labelled(records)
     fitted = fit_run / "predictor"
-    load(fitted, {}, use_case.classes)  # refuses a fit on other classes
+    check_classes(fitted, use_case.classes)
+    if (fitted / ONNX_FILE).is_file():
+        raise InvalidSettings(
+            f"{fit_run} is an export; give the fit run it was made from"
+        )
     original = build_tagger(fitted, load_torch_model(fitted, "cpu"))
     run_folder = create_run_folder(
         use_case_folder,
@@ -55,7 +64,13 @@ def export(use_case_folder: Path, fit_run: Path, records_file: Path) -> Path:
         name: predict_spans(load(folder, {}, use_case.classes), records, use_case.classes)
         for name, folder in (("full", full), ("8-bit", small))
     }
-    _check_same_spans(records, expected, found["full"])
+    try:
+        _check_same_spans(records, expected, found["full"])
+    except CheckFailed:
+        # So that Predict cannot be given a model that was refused.
+        shutil.rmtree(full)
+        shutil.rmtree(small)
+        raise
     report = {
         "records": len(records),
         "micro_f1": {

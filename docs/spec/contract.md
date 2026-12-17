@@ -42,8 +42,9 @@ Rules, each with a test:
 7. **Ids** are unique within a file of records.
 
 `check_record` in `records.py` applies rules 2 to 5 to one record, and `check_records`
-adds rule 7. `check_spans` applies rules 2 and 3 alone, for the spans a predictor returns.
-`check_labelled` refuses an unlabelled record where labels are needed. All four raise `InvalidRecord` with the record's id and the rule that failed.
+adds rule 7. `check_spans` applies rules 2 and 3 alone, for the spans a predictor
+returns. `check_labelled` refuses an unlabelled record where labels are needed. All four
+raise `InvalidRecord` with the record's id and the rule that failed.
 
 ## The predictor
 
@@ -126,6 +127,8 @@ trial described in [training-runs.md](training-runs.md). `predict` takes
 - `evaluate` refuses predictions whose ids are missing, extra or repeated against the
   records. A record with no prediction is an error, never an empty prediction.
 - `evaluate` and `fit` refuse a record that is unlabelled.
+- The tagger's export is a command of its own and also writes a run folder, which
+  [tagger.md](tagger.md) describes.
 
 ## The run folder
 

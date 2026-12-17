@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from transformers import DistilBertConfig, DistilBertForTokenClassification
 
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 from token_classification.command_line import CheckFailed
@@ -16,6 +17,10 @@ from token_classification.records import Span
 from token_classification.tagger import export as export_module
 from token_classification.tagger.export import export, main
 from token_classification.tagger.fit import fit
+from token_classification.tagger.onnx_model import load_onnx_model
+from token_classification.tagger.torch_model import load_torch_model
+from token_classification.tagger.windows import Window
+from token_classification.use_case import InvalidSettings
 
 pytestmark = pytest.mark.usefixtures("on_a_cpu")
 
@@ -108,6 +113,35 @@ def test_an_export_that_gives_other_spans_fails(
     write_onnx = export_module._write_onnx
     monkeypatch.setattr(export_module, "_write_onnx", write_another_model)
     with pytest.raises(CheckFailed, match="other spans than the fitted one for .* of 20"):
+        export(toy, fit_run, toy / "development.jsonl")
+    assert not list((toy / "runs" / "export").rglob("model.onnx"))
+
+
+def test_an_encoder_without_type_ids_gives_the_same_scores(tmp_path: Path) -> None:
+    config = DistilBertConfig(
+        vocab_size=50,
+        max_position_embeddings=64,
+        dim=32,
+        n_layers=1,
+        n_heads=2,
+        hidden_dim=64,
+    )
+    DistilBertForTokenClassification(config).save_pretrained(tmp_path)
+    export_module._write_onnx(tmp_path, tmp_path / "model.onnx")
+    tokens = range(1, 6)
+    windows = [Window([5] * n, [0] * n, 1, tokens, tokens) for n in (9, 30)]
+    pairs = zip(
+        load_torch_model(tmp_path, "cpu")(windows),
+        load_onnx_model(tmp_path)(windows),
+        strict=True,
+    )
+    for original, exported in pairs:
+        assert exported == pytest.approx(original, abs=1e-4)
+
+
+def test_an_export_is_refused_as_the_fit_run(toy: Path, fit_run: Path) -> None:
+    (fit_run / "predictor" / "model.onnx").touch()
+    with pytest.raises(InvalidSettings, match="is an export"):
         export(toy, fit_run, toy / "development.jsonl")
 
 

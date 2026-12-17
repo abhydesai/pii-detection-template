@@ -12,7 +12,11 @@ from token_classification.tagger.windows import Window
 
 
 def load_onnx_model(folder: Path) -> ScoreWindows:
-    """Return the function that scores windows with the folder's model."""
+    """Return the function that scores windows with the folder's model.
+
+    It takes a file the export wrote, which has one output. Any other file is left to
+    ONNX Runtime to refuse.
+    """
     session = onnxruntime.InferenceSession(
         folder / ONNX_FILE, providers=["CPUExecutionProvider"]
     )

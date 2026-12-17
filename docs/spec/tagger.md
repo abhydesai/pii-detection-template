@@ -110,7 +110,8 @@ for each, `full/predictor/` and `8-bit/predictor/`. Predict takes `full/` or `8-
 - The records are the development records of the prepare run. The export checks that the
   full ONNX model gives the same spans on them as the original, and fails when it does not.
 - `export.json` holds the micro F1 under exact match of the full and the 8-bit file on
-  those records.
+  those records. They are measured on the machine that exports, and the 8-bit file can
+  score differently on another kind of processor.
 - `uv run python -m token_classification.tagger.timing` times prediction on a CPU, from
   text in to spans out, at a fixed number of threads after a warm-up. It reports the
   median and the 95th percentile per record, by length of text.

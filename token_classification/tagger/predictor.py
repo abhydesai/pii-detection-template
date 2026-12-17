@@ -78,12 +78,7 @@ def load(
     """
     if folder is None:
         raise InvalidSettings("the tagger needs a fit; give its run folder as --fit-run")
-    fitted = json.loads((folder / "tagger.json").read_text("utf-8"))
-    if fitted["classes"] != list(classes):
-        raise InvalidSettings(
-            f"{folder} was fitted on the classes {', '.join(fitted['classes'])}, "
-            f"not {', '.join(classes)}"
-        )
+    check_classes(folder, classes)
     # Imported here, so that an exported tagger does not need `torch`.
     if (folder / ONNX_FILE).is_file():
         from token_classification.tagger.onnx_model import load_onnx_model
@@ -92,6 +87,16 @@ def load(
     from token_classification.tagger.torch_model import load_torch_model
 
     return build_tagger(folder, load_torch_model(folder))
+
+
+def check_classes(folder: Path, classes: Sequence[str]) -> None:
+    """Refuse a folder whose tagger was fitted on other classes."""
+    fitted = json.loads((folder / "tagger.json").read_text("utf-8"))
+    if fitted["classes"] != list(classes):
+        raise InvalidSettings(
+            f"{folder} was fitted on the classes {', '.join(fitted['classes'])}, "
+            f"not {', '.join(classes)}"
+        )
 
 
 def build_tagger(folder: Path, score_windows: ScoreWindows) -> Tagger:
