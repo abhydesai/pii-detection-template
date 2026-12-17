@@ -45,7 +45,9 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
     if use_case.remote is None:
         raise InvalidSettings("remote is not set, so there is no card to rent")
     with tempfile.TemporaryDirectory() as folder:
-        # The commit is taken once, here. The repo may move on while this runs.
+        # The commit is taken once, here, so a commit made during the run changes nothing.
+        # This does not cover one made in the moment of these checks. The pod then refuses
+        # a bundle without the commit, or the settings kept here are the newer ones.
         commit, bundle = _committed(), Path(folder) / "repo.bundle"
         _git("bundle", "create", "--quiet", str(bundle), "HEAD")
         in_repo = _path_in_repo(use_case_folder)
