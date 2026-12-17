@@ -101,13 +101,16 @@ applies them. A class with no label span in the development records gets no thre
 
 ## The export for a CPU
 
-`uv run python -m token_classification.tagger.export --fit-run <folder>` writes the model
-as an ONNX file, and a second file quantized to 8 bits, into a new predictor folder. A
-predictor loaded from that folder runs on ONNX Runtime and needs neither `torch` nor a
-network.
+`uv run python -m token_classification.tagger.export --use-case <folder>
+--fit-run <run folder> --records <file>` writes the model as an ONNX file, and a second
+file quantized to 8 bits. Its run folder, under `runs/export/`, holds a predictor folder
+for each, `full/predictor/` and `8-bit/predictor/`. Predict takes `full/` or `8-bit/` as its
+`--fit-run`. Such a predictor runs on ONNX Runtime and needs neither `torch` nor a network.
 
-- The export checks that the ONNX model gives the same spans as the original on the
-  development records, and reports the difference in score for the 8-bit file.
+- The records are the development records of the prepare run. The export checks that the
+  full ONNX model gives the same spans on them as the original, and fails when it does not.
+- `export.json` holds the micro F1 under exact match of the full and the 8-bit file on
+  those records.
 - `uv run python -m token_classification.tagger.timing` times prediction on a CPU, from
   text in to spans out, at a fixed number of threads after a warm-up. It reports the
   median and the 95th percentile per record, by length of text.

@@ -5,30 +5,12 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from token_classification.download import DownloadFailed
+from token_classification.command_line import run_and_print
 from token_classification.evaluate import evaluate
 from token_classification.fit import fit
 from token_classification.predict import predict
 from token_classification.prepare import prepare
-from token_classification.record_files import InvalidFile
-from token_classification.records import InvalidPredictions, InvalidRecord
-from token_classification.trial import TrialFailed, try_fit
-from token_classification.use_case import InvalidSettings
-
-# What the usual mistakes in the settings, the data or a path raise. Their messages say
-# what is wrong, so they are shown alone. This does not try to cover every possible one:
-# any other error keeps its traceback.
-_MISTAKES = (
-    InvalidSettings,
-    InvalidRecord,
-    InvalidFile,
-    InvalidPredictions,
-    DownloadFailed,
-    TrialFailed,
-    FileNotFoundError,
-    IsADirectoryError,
-    NotADirectoryError,
-)
+from token_classification.trial import try_fit
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -71,13 +53,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     given = vars(parser.parse_args(arguments))
     run = given.pop("run")
     del given["command"]
-    try:
-        run_folder = run(**given)
-    except _MISTAKES as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
-    print(run_folder)
-    return 0
+    return run_and_print(run, given)
 
 
 def _fit(use_case_folder: Path, prepare_run: Path, trial: bool) -> Path:

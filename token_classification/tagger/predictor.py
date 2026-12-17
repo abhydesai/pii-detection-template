@@ -22,6 +22,8 @@ from token_classification.use_case import InvalidSettings
 # Returns the scores of some windows: a row per position and a column per tag for each.
 type ScoreWindows = Callable[[Sequence[Window]], Sequence[np.ndarray]]
 
+ONNX_FILE = "model.onnx"  # in the predictor folder of an exported tagger
+
 
 class Tagger:
     """Finds the spans of records with a fitted encoder."""
@@ -82,14 +84,23 @@ def load(
             f"{folder} was fitted on the classes {', '.join(fitted['classes'])}, "
             f"not {', '.join(classes)}"
         )
-    # Imported here, so that this file does not need `torch`.
+    # Imported here, so that an exported tagger does not need `torch`.
+    if (folder / ONNX_FILE).is_file():
+        from token_classification.tagger.onnx_model import load_onnx_model
+
+        return build_tagger(folder, load_onnx_model(folder))
     from token_classification.tagger.torch_model import load_torch_model
 
-    tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+    return build_tagger(folder, load_torch_model(folder))
+
+
+def build_tagger(folder: Path, score_windows: ScoreWindows) -> Tagger:
+    """Return the tagger of the folder, with its model already loaded."""
+    fitted = json.loads((folder / "tagger.json").read_text("utf-8"))
     return Tagger(
-        load_torch_model(folder),
-        tokenizer,
+        score_windows,
+        Tokenizer.from_file(str(folder / "tokenizer.json")),
         read_tagger_settings(fitted["settings"]),
-        classes,
+        fitted["classes"],
         {label: Threshold(**each) for label, each in fitted["thresholds"].items()},
     )

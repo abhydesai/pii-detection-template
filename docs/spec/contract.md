@@ -43,7 +43,7 @@ Rules, each with a test:
 
 `check_record` in `records.py` applies rules 2 to 5 to one record, and `check_records`
 adds rule 7. `check_spans` applies rules 2 and 3 alone, for the spans a predictor returns.
-All three raise `InvalidRecord` with the record's id and the rule that failed.
+`check_labelled` refuses an unlabelled record where labels are needed. All four raise `InvalidRecord` with the record's id and the rule that failed.
 
 ## The predictor
 
