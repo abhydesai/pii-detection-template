@@ -24,6 +24,8 @@ def score(
 - `Metrics` holds, for each class and over all classes: the counts of true positives,
   false positives and false negatives, and precision, recall and F1, each with its
   interval. It is written to `metrics.json`, where an interval is `[low, high]` or `null`.
+- A use case's own scorer can return an object of its own in place of `Metrics`. Evaluate
+  calls only its `to_json()`, so a benchmark's own measures go into `metrics.json` too.
 - `score_records` in `scoring/intervals.py` makes the `Metrics` and the intervals from a
   function that counts one record. Both scorers here are built on it.
 
@@ -65,7 +67,8 @@ Each precision, recall and F1 comes with a 95% interval from resampling. The uni
 resampled is the group, so the records of one document stay together. The resampling uses
 a fixed seed and the number of resamples the settings give. A value that is `null` in more
 than 5% of the resamples has no interval, and neither has any value when all the records
-are of one group. A macro mean has no interval when a class in it has none.
+are of one group. A macro mean has no interval when a class in it has none. Where a class has no value in a
+few of the resamples, the macro mean of those resamples is over the other classes.
 
 The interval covers the choice of test documents for one fitted predictor. The spread
 between seeds of a training run is a separate number, reported by the training run.
