@@ -89,17 +89,18 @@ def test_tokens_of_one_character_do_not_give_overlapping_spans() -> None:
     assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 4, "PERSON")]
 
 
-def test_tokens_that_share_a_character_do_not_give_overlapping_spans() -> None:
-    offsets = [(0, 2), (1, 3)]  # as of a sign that a tokenizer writes as two letters
-    scores = scores_of(["B-PLACE", "B-PERSON"])
-    found = scores_to_spans("a\u2122%", offsets, scores, TAGS)
-    assert without_scores(found) == [Span(0, 2, "PLACE"), Span(2, 3, "PERSON")]
-
-
-def test_the_marks_an_earlier_span_takes_in_are_not_in_the_next_one() -> None:
+def test_tokens_of_one_letter_without_spaces_do_not_give_overlapping_spans() -> None:
     scores = scores_of(["B-PLACE", "B-PERSON", "I-PERSON"])
-    found = scores_to_spans("a\u0308\u6771", [(0, 1), (1, 2), (2, 3)], scores, TAGS)
-    assert without_scores(found) == [Span(0, 2, "PLACE"), Span(2, 3, "PERSON")]
+    found = scores_to_spans("\u6771\u4eac", [(0, 1), (0, 1), (1, 2)], scores, TAGS)
+    assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 2, "PERSON")]
+
+
+def test_a_tie_gives_no_span_against_o_and_goes_on_with_the_span_before() -> None:
+    # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
+    probabilities = [[0.5, 0.5, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0.5, 0.5, 0, 0]]
+    scores = np.log(np.array(probabilities) + 1e-30)
+    found = scores_to_spans("Mr Ann Lee", [(0, 2), (3, 6), (7, 10)], scores, TAGS)
+    assert without_scores(found) == [Span(3, 10, "PERSON")]
 
 
 def test_a_stray_tag_starts_a_span_of_a_class_named_o() -> None:
@@ -132,10 +133,12 @@ def test_two_touching_spans_of_one_class_stay_two_when_their_words_have_tokens()
 
 def test_the_score_is_the_mean_probability_of_the_class_over_its_words() -> None:
     # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
-    probabilities = np.array([[0.1, 0.6, 0.2, 0.1, 0.0], [0.4, 0.0, 0.6, 0.0, 0.0]])
-    scores = np.log(probabilities + 1e-12) + 3
-    (span,) = scores_to_spans("Ann Lee", [(0, 3), (4, 7)], scores, TAGS)
-    assert span.score == pytest.approx((0.8 + 0.6) / 2)
+    by_token = [[0.4, 0.5, 0.1, 0, 0], [0.2, 0.1, 0.7, 0, 0], [0.4, 0, 0.6, 0, 0]]
+    by_token.insert(2, [0, 0, 1, 0, 0])  # a token for the second space, which is no word
+    scores = np.log(np.array(by_token) + 1e-12) + 3
+    offsets = [(0, 2), (2, 3), (4, 4), (5, 8)]
+    (span,) = scores_to_spans("Ann  Lee", offsets, scores, TAGS)
+    assert span.score == pytest.approx(((0.6 + 0.8) / 2 + 0.6) / 2)
 
 
 def test_a_text_with_no_tokens_has_no_spans() -> None:

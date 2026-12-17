@@ -66,8 +66,9 @@ A span across the edge of a window is therefore predicted whole.
 
 - Each word is decided whole, so a span never holds a part of one. A word is a run of
   letters and digits with their marks, and any other character is a word of its own. This
-  is read from the text and is the same for every tokenizer. In a script written without
-  spaces, such as Chinese, Japanese or Thai, a token is a word.
+  is read from the text and is the same for every tokenizer. A token that starts in the
+  word the token before ends in goes with it. In a script written without spaces, such as
+  Chinese, Japanese or Thai, every token is decided alone.
 - A word's probabilities are the mean of its tokens'. Its class is the one with the
   highest probability, `B-` and `I-` together, or none when `O` has at least as much.
 - A word continues the span before it when that span ends at the word before, has the same

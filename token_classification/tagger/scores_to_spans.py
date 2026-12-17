@@ -53,13 +53,16 @@ def scores_to_spans(
             continue
         begin, inside = 1 + 2 * best, 2 + 2 * best
         label = tags[begin].removeprefix("B-")
+        # A token of whitespace can be in a span, and is no word of its score.
+        characters = text[offsets[tokens.start][0] : offsets[tokens.stop - 1][1]]
+        score = [float(by_class[best])] if characters.strip() else []
         first = probabilities[tokens.start]
         if label == previous and first[inside] >= first[begin]:
             _, earlier, found = runs[-1]
             joined = range(earlier.start, tokens.stop)
-            runs[-1] = (label, joined, [*found, float(by_class[best])])
+            runs[-1] = (label, joined, [*found, *score])
         else:
-            runs.append((label, tokens, [float(by_class[best])]))
+            runs.append((label, tokens, score))
         previous = label
     spans: list[Span] = []
     for label, tokens, found in runs:
@@ -68,7 +71,7 @@ def scores_to_spans(
         taken = spans[-1].end if spans else 0
         start = max(offsets[tokens.start][0], taken)
         start, end = settle_ends(text, start, offsets[tokens.stop - 1][1])
-        if start < end:
+        if start < end and found:
             spans.append(Span(start, end, label, min(float(np.mean(found)), 1.0)))
     return spans
 

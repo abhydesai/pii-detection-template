@@ -48,10 +48,12 @@ def test_a_span_of_whole_words_is_given_back(kind: str, marked: tuple) -> None:
         assert tag[2:] == (inside[0].label if inside else "")
 
 
-@pytest.mark.parametrize("word", ["Zoe\u0308", "\u0e17\u0e35\u0e48", "\u2764\ufe0f"])
+@pytest.mark.parametrize(
+    "word", ["Zoe\u0308", "\u0915\u093e", "\u0e17\u0e35\u0e48", "\u2764\ufe0f"]
+)
 def test_a_span_takes_in_the_marks_a_tokenizer_leaves_out(word: str) -> None:
     text = f"{word} Lee"
-    bare = len(word.rstrip("\u0308\u0e35\u0e48\ufe0f"))
+    bare = len(word.rstrip("\u0308\u093e\u0e35\u0e48\ufe0f"))
     offsets = [(0, bare), (len(word) + 1, len(text))]
     tags, lost = tag_tokens(text, [Span(0, len(word), "NAME")], offsets)
     assert (tags, lost) == (["B-NAME", "O"], 0)

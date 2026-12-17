@@ -1,10 +1,9 @@
 """Turns the spans of a text into a BIO tag for each of its tokens."""
 
-import unicodedata
 from collections.abc import Sequence
 
 from token_classification.records import Span
-from token_classification.tagger.words import group_by_word
+from token_classification.tagger.words import group_by_word, is_mark
 
 
 def tag_names(classes: Sequence[str]) -> list[str]:
@@ -60,6 +59,6 @@ def settle_ends(text: str, start: int, end: int) -> tuple[int, int]:
         end -= 1
     while start < end and text[start].isspace():
         start += 1
-    while start < end < len(text) and unicodedata.category(text[end]) == "Mn":
+    while start < end < len(text) and is_mark(text[end]):
         end += 1
     return start, end
