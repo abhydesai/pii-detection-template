@@ -13,17 +13,15 @@ import tarfile
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import suppress
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from reference.runpod.provider import Provider, RemoteFailed, Rental
+from reference.runpod.runpod import RunPod
+from reference.runpod.stop_signals import exit_on_stop_signals, stop_signals_ignored
 from token_classification.command_line import run_and_print
 from token_classification.fit import read_part
-from token_classification.remote.provider import Provider, RemoteFailed
-from token_classification.remote.runpod import RunPod
-from token_classification.remote.stop_signals import (
-    exit_on_stop_signals,
-    stop_signals_ignored,
-)
 from token_classification.run_folder import create_run_folder, git_commit
 from token_classification.use_case import REPO_ROOT, InvalidSettings, load_use_case
 
@@ -32,7 +30,9 @@ _TEST_RECORDS = f"../{_PREPARED}/test.jsonl"  # from the repo, on the pod
 _COPIES = 3
 
 
-def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider) -> Path:
+def fit_remotely(
+    use_case_folder: Path, seeds: Sequence[int], rental: Rental, provider: Provider
+) -> Path:
     """Fit, predict and evaluate on a pod for each seed, and return the run folder.
 
     The run folder gets `seed-<seed>/` with the three run folders of each seed, each one
@@ -42,8 +42,6 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
     if not seeds or len(set(seeds)) < len(seeds) or min(seeds) < 0:
         raise InvalidSettings("seeds must hold at least one, each once and none below 0")
     use_case = load_use_case(use_case_folder)
-    if use_case.remote is None:
-        raise InvalidSettings("remote is not set, so there is no card to rent")
     with tempfile.TemporaryDirectory() as folder:
         # The commit is taken once, here, so a commit made during the run changes nothing.
         # This does not cover one made in the moment of these checks. The pod then refuses
@@ -57,11 +55,11 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
             use_case_folder,
             "remote-fit",
             use_case.name,
-            {"use_case": use_case_folder, "seeds": list(seeds)},
+            {"use_case": use_case_folder, "seeds": list(seeds), **asdict(rental)},
             [trial, prepare_run],
             commit=commit,
         )
-        pod = provider.create(use_case.remote)
+        pod = provider.create(rental)
         try:
             # To end it by hand if all else fails.
             print(f"the pod is {pod}", file=sys.stderr)
@@ -256,13 +254,20 @@ def _git(*arguments: str) -> str:
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run the fits at RunPod, print their run folder and return the exit code."""
     parser = argparse.ArgumentParser(
-        prog="python -m token_classification.remote_fit", description=__doc__
+        prog="python -m reference.runpod.remote_fit", description=__doc__
     )
     parser.add_argument(
         "--use-case", dest="use_case_folder", type=Path, required=True, metavar="FOLDER"
     )
     parser.add_argument("--seeds", type=_read_seeds, required=True, metavar="1,2,3")
-    return run_and_print(_fit_at_runpod, vars(parser.parse_args(arguments)))
+    parser.add_argument(
+        "--card", required=True, help="the id in RunPod's list of GPU types"
+    )
+    parser.add_argument(
+        "--hours", type=float, required=True, help="after which the pod ends itself"
+    )
+    given = vars(parser.parse_args(arguments))
+    return run_and_print(_fit_at_runpod, given, mistakes=(RemoteFailed,))
 
 
 def _read_seeds(text: str) -> list[int]:
@@ -273,13 +278,16 @@ def _read_seeds(text: str) -> list[int]:
         raise argparse.ArgumentTypeError(f"{text!r} is not seeds, as in 1,2,3") from None
 
 
-def _fit_at_runpod(use_case_folder: Path, seeds: Sequence[int]) -> Path:
+def _fit_at_runpod(
+    use_case_folder: Path, seeds: Sequence[int], card: str, hours: float
+) -> Path:
+    rental = Rental(card, hours)
     key = os.environ.get("RUNPOD_API_KEY", "").strip()
     # A key that a header cannot hold would be shown by the error about the header.
     if not key or not key.isascii() or not key.isprintable():
         raise InvalidSettings("RUNPOD_API_KEY is not set in the environment, or no key")
     exit_on_stop_signals()
-    return fit_remotely(use_case_folder, seeds, RunPod(key))
+    return fit_remotely(use_case_folder, seeds, rental, RunPod(key))
 
 
 if __name__ == "__main__":

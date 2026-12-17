@@ -38,5 +38,11 @@ max-complexity = 15
 
 # `--disable-socket` turns network access off, so no test can reach a server.
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "--disable-socket --cov=token_classification --cov-report=term-missing --cov-fail-under=80"
+testpaths = ["tests", "reference"]
+addopts = [
+    "--disable-socket", "--cov=token_classification", "--cov=reference",
+    "--cov-report=term-missing", "--cov-fail-under=80",
+]
+
+[tool.coverage.run]
+omit = ["reference/*/tests/*"]

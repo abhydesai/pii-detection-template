@@ -8,7 +8,6 @@ from typing import Any
 from token_classification.download import DownloadFailed
 from token_classification.record_files import InvalidFile
 from token_classification.records import InvalidPredictions, InvalidRecord
-from token_classification.remote.provider import RemoteFailed
 from token_classification.use_case import InvalidSettings
 
 
@@ -26,18 +25,24 @@ _MISTAKES = (
     InvalidFile,
     InvalidPredictions,
     DownloadFailed,
-    RemoteFailed,
     FileNotFoundError,
     IsADirectoryError,
     NotADirectoryError,
 )
 
 
-def run_and_print(run: Callable[..., Path], arguments: Mapping[str, Any]) -> int:
-    """Run the command, print its run folder and return the exit code."""
+def run_and_print(
+    run: Callable[..., Path],
+    arguments: Mapping[str, Any],
+    mistakes: tuple[type[Exception], ...] = (),
+) -> int:
+    """Run the command, print its run folder and return the exit code.
+
+    `mistakes` are errors of the command's own to show as the usual ones are.
+    """
     try:
         run_folder = run(**arguments)
-    except _MISTAKES as error:
+    except (*_MISTAKES, *mistakes) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     print(run_folder)

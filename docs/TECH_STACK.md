@@ -37,9 +37,9 @@ Update it in the same change that adds or replaces a choice.
 - `seqeval` in the `dev` group only, as the reference the exact-match scorer is checked
   against.
 - No large framework: no LangChain, no Lightning. Plain functions and small libraries.
-- RunPod for the rented GPU, one pod per training run, through its HTTP API with the
-  standard library and `ssh`. The provider is behind a small interface, so another one
-  can replace it.
+- No GPU provider in the pipeline. The scripts in `reference/runpod/`, outside the
+  package, rent a GPU at RunPod for the published scores, through its HTTP API with the
+  standard library and `ssh`.
 - pytest, `ruff` and `ty` for the checks, as `docs/agents/CHECKS.md` gives for a Python
   backend. This repo has no frontend, so it sets up only that half.
 - `npm run check` to run the checks, with `lefthook` for the pre-commit hook, as

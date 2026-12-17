@@ -62,8 +62,8 @@ of its settings and its results.
 The swap points are the reader, the predictor and the scorer. A use case's settings name
 each by the file and function that holds it.
 
-Real training runs on a rented GPU. Everything else runs on the developer's machine, and
-so does a trial of the fit command on a few records before each paid run.
+Fit needs a machine with a GPU for real training. Everything else runs on any machine, and
+so does a trial of the fit command on a few records before each full run.
 
 ## Areas
 
@@ -78,8 +78,8 @@ so does a trial of the fit command on a few records before each paid run.
   a CPU. [docs/spec/tagger.md](spec/tagger.md)
 - **Rules and baselines.** The rules predictor, the function that joins two predictors,
   and the Presidio and GLiNER predictors. [docs/spec/rules-and-baselines.md](spec/rules-and-baselines.md)
-- **Training runs.** The script that runs a fit on a rented GPU, the trial on the
-  developer's machine, and what a run records. [docs/spec/training-runs.md](spec/training-runs.md)
+- **Training runs.** Where each part runs, the trial before a full run, and where the
+  scripts behind the published scores are. [docs/spec/training-runs.md](spec/training-runs.md)
 
 ## Not built
 

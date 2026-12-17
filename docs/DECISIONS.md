@@ -104,3 +104,12 @@ built.
 - The project is named PII Detection Template. CoNLL-2003 stays as a check that the
   training code reproduces a published score, and TAB is the PII use case.
 - Rejected or not built: renaming the Python package `token_classification`.
+
+### 2026-12-17: the scripts for a rented GPU are outside the package, in `reference/runpod/`
+
+- Why: someone who starts from the template is not expected to rent a GPU the way this
+  project does, so the pipeline holds no vendor. Fit runs on any machine with a GPU.
+- The scripts and their tests stay in the repo, since an update of the template runs them
+  again for the published scores. The card and the hours are options of the script and no
+  longer in a use case's settings.
+- Rejected or not built: a remote fit command in the package.

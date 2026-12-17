@@ -45,11 +45,12 @@ A record is a sentence, its words joined with single spaces. Its group is its do
 uv run python -m token_classification prepare --use-case use_cases/conll2003
 uv run python -m token_classification fit --use-case use_cases/conll2003 \
     --prepare-run <prepare run> --trial
-uv run --env-file .env python -m token_classification.remote_fit \
-    --use-case use_cases/conll2003 --seeds 1,2,3,4,5
+uv run --env-file .env python -m reference.runpod.remote_fit \
+    --use-case use_cases/conll2003 --seeds 1,2,3,4,5 --card "NVIDIA L4" --hours 3
 ```
 
-The last command rents a GPU and costs money. `docs/spec/training-runs.md` describes it.
+The last command rents a GPU and costs money. `reference/runpod/README.md`
+describes it. The Fit command without `--trial` trains on your own machine.
 
 Each seed's predictions are then counted a second time with `seqeval`:
 

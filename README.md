@@ -40,6 +40,7 @@ The hooks for Claude Code in `.claude/settings.json` need `jq`.
 | `docs/SPEC.md` | How the pipeline works, with links to each area's file in `docs/spec/` |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/DECISIONS.md` | What was decided, and what was not built |
+| `reference/runpod/` | The scripts that run the fits behind the published scores on a rented GPU. Not part of the pipeline |
 | `docs/work/` | The work in progress |
 | `AGENTS.md` | The instructions a coding agent follows in this repo |
 
