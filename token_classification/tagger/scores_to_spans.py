@@ -31,7 +31,7 @@ def scores_to_spans(
     scores: np.ndarray,
     tags: Sequence[str],
 ) -> list[Span]:
-    """Return the spans of the text's highest-scoring tags, in order and apart.
+    """Return the spans of the text's most probable classes, in order and apart.
 
     `scores` has a row per token and a column per tag, before the softmax. `tags` are
     those of `tag_names`. Each word is decided whole, from the mean probabilities of its

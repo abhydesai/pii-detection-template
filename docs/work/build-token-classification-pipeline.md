@@ -22,7 +22,7 @@ needs a model builds a tiny one, with its tokenizer, from invented text.
 | Exact match | Counts on hand-made cases: a match, a wrong class, a wrong edge, a missed span, an extra span. The same counts as `seqeval` on random spans over invented words. A ratio with nothing under it is `null`. Micro and macro totals. |
 | Character level | Counts on hand-made cases, and against a slow version that marks every character. Splitting one predicted span in two does not change the counts. |
 | Intervals | The same seed gives the same interval. Records of one group are resampled together. |
-| Spans to tags | Spans to tags and back returns the same spans, on tokenizers of three kinds built in the test. Two touching spans of one class stay two. Special tokens, padding and the question get no tag. A span that ends inside a token is counted and reported. |
+| Spans to tags | Spans to tags and back returns the same spans, on tokenizers of three kinds built in the test. Two touching spans of one class stay two. Special tokens, padding and the question get no tag. A span that ends inside a word is counted and reported. |
 | Windows | A text of any length is covered. Every text token gets one prediction. A span across every window edge is predicted whole, on made-up scores. A question that leaves too little room is an error. |
 | Tags to spans | A stray `I-` tag starts a span. Whitespace at a span's ends is trimmed. A word is decided whole, for tokenizers of three kinds. A span's score is the mean of its words' probabilities. |
 | Fit | A tiny model fits about twenty invented records to an F1 near 1, saves, loads and predicts the same spans. The same seed gives the same model. `--trial` runs fit, predict and evaluate on a few records. |
