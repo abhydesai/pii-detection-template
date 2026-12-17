@@ -1,4 +1,4 @@
-"""Finds structured identifiers by their form, with the rules a use case's settings have."""
+"""Finds structured identifiers by their form, with the rules of a use case."""
 
 import math
 import re
