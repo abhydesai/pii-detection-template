@@ -1,5 +1,6 @@
 """Turns the spans of a text into a BIO tag for each of its tokens."""
 
+import unicodedata
 from collections.abc import Sequence
 
 from token_classification.records import Span
@@ -19,8 +20,9 @@ def tag_tokens(
     class of the first span it overlaps. One with no characters, which some tokenizers
     make of a second space, is inside a span only when it is strictly between its ends.
 
-    A span is not given back when one of its ends is inside a token, when its end is on
-    whitespace, or when the tokenizer left out a character at an end of it.
+    A span is not given back when `settle_ends` does not make its ends of its tokens': one
+    of them is inside a word's token or on whitespace, or the tokenizer left out a
+    character there.
     """
     in_order = sorted(spans, key=lambda span: span.start)
     covered: list[tuple[int, int] | None] = [None] * len(in_order)
@@ -36,16 +38,22 @@ def tag_tokens(
         tags.append(f"{'I' if before else 'B'}-{in_order[current].label}")
         covered[current] = (before[0] if before else start, end)
     lost = sum(
-        found is None or trim(text, *found) != (span.start, span.end)
+        found is None or settle_ends(text, *found) != (span.start, span.end)
         for span, found in zip(in_order, covered, strict=True)
     )
     return tags, lost
 
 
-def trim(text: str, start: int, end: int) -> tuple[int, int]:
-    """Return the stretch without the whitespace at its ends."""
+def settle_ends(text: str, start: int, end: int) -> tuple[int, int]:
+    """Return the stretch of some tokens as a span has it.
+
+    Whitespace at its ends is left out. The marks on the last character, such as an accent
+    or a vowel sign, are taken in, since some tokenizers leave them out.
+    """
     while start < end and text[end - 1].isspace():
         end -= 1
     while start < end and text[start].isspace():
         start += 1
+    while start < end < len(text) and unicodedata.category(text[end]) == "Mn":
+        end += 1
     return start, end

@@ -408,6 +408,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "lefthook" },
+    { name = "numpy" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-socket" },
@@ -417,6 +418,7 @@ dev = [
     { name = "ty" },
 ]
 infer = [
+    { name = "numpy" },
     { name = "tokenizers" },
 ]
 
@@ -426,6 +428,7 @@ requires-dist = [{ name = "pyyaml" }]
 [package.metadata.requires-dev]
 dev = [
     { name = "lefthook" },
+    { name = "numpy" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-socket" },
@@ -434,7 +437,10 @@ dev = [
     { name = "tokenizers", specifier = "<0.24" },
     { name = "ty" },
 ]
-infer = [{ name = "tokenizers", specifier = "<0.24" }]
+infer = [
+    { name = "numpy" },
+    { name = "tokenizers", specifier = "<0.24" },
+]
 
 [[package]]
 name = "pluggy"

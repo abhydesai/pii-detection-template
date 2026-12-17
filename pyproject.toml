@@ -14,7 +14,7 @@ dev = [
     { include-group = "infer" },
 ]
 # What a fitted tagger needs to predict. `transformers` takes no later `tokenizers`.
-infer = ["tokenizers<0.24"]
+infer = ["numpy", "tokenizers<0.24"]
 
 [build-system]
 requires = ["hatchling"]
