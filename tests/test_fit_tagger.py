@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import torch
+from safetensors.torch import load_file, save_file
 
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 from token_classification.predict import predict_spans
@@ -77,9 +79,20 @@ def test_the_same_seed_gives_the_same_model(
     assert weights[0] == weights[1] != weights[2]
 
 
+@pytest.mark.parametrize("old_names", [False, True], ids=["new names", "old names"])
 def test_the_epoch_with_the_best_development_score_is_the_one_saved(
-    settings: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    old_names: bool,
+    settings: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    if old_names:  # as `bert-base-cased` has them
+        file = Path(settings["encoder"]) / "model.safetensors"
+        renamed = {
+            name.replace("Norm.weight", "Norm.gamma").replace("Norm.bias", "Norm.beta"): w
+            for name, w in load_file(file).items()
+        }
+        save_file(renamed, file, {"format": "pt"})
     records = invented_records()
     settings["epochs"] = 2
     weights = []
@@ -87,8 +100,11 @@ def test_the_epoch_with_the_best_development_score_is_the_one_saved(
         made_up = iter(scores)
         monkeypatch.setattr(fit_module, "_micro_f1", lambda *_, s=made_up: next(s))
         fit(records, records[:4], settings, CLASSES, tmp_path / name)
-        weights.append((tmp_path / name / "model.safetensors").read_bytes())
-    assert weights[0] != weights[1]
+        weights.append(load_file(tmp_path / name / "model.safetensors"))
+    # Every weight changes in the second epoch, so one that is the same was not put back.
+    first, last = weights
+    assert first.keys() == last.keys()
+    assert [name for name in first if torch.equal(first[name], last[name])] == []
 
 
 def test_a_training_whose_loss_is_no_number_fails_and_writes_no_predictor(

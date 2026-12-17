@@ -81,7 +81,7 @@ data files not counted.
 
 - [x] 4.1 `remote/provider.py`, the local provider, `remote_fit` and its table of seeds.
       Then `remote/runpod.py`.
-- [ ] 4.2 The CoNLL-2003 use case: its reader with the words file, the comparison with
+- [x] 4.2 The CoNLL-2003 use case: its reader with the words file, the comparison with
       `seqeval`, its settings, and its `README.md` with the target and the margin.
 - [ ] 4.3 The run. The trial on the developer's machine, then five seeds on a rented GPU,
       on the developer's go. Then the export of one seed's model, its 8-bit score and the
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 3 are done. Step 4.1 is done too. Start at step 4.2.
+Stages 0 to 3 and steps 4.1 and 4.2 are done. Start at step 4.3.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

@@ -32,10 +32,11 @@ does the following. `RUNPOD_API_KEY` must be in the environment. With the key in
 
 1. Checks that the trial has passed for this use case with these settings at this git
    commit, that the repo has no change that is not committed, and that the test records
-   can be scored. The prepare run is the one the trial used.
+   can be scored. The prepare run is the one the trial used. The commit is packed
+   here, so a later one on this machine does not count.
 2. Creates one pod at RunPod with the card and the time limit the settings give.
-3. Copies to it the repo at the current commit, `uv.lock` and the prepare run, installs
-   what the fit needs, and checks that `torch` can use the GPU.
+3. Copies to it the commit, with its `uv.lock`, and the prepare run, installs what the
+   fit needs, and checks that `torch` can use the GPU.
 4. Runs the fit there once per seed, then Predict and Evaluate on the test records.
 5. Copies each run folder back as soon as it is made, and checks the copy against its hash
    on the pod. A copy that fails is made again, and the third failure stops the run.

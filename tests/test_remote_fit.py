@@ -9,6 +9,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,8 +25,9 @@ from token_classification.trial import try_fit
 from token_classification.use_case import REPO_ROOT, InvalidSettings
 
 
-def commit_all(repo: Path) -> None:
-    for command in (["add", "-A"], ["commit", "--quiet", "--message", "Change"]):
+def commit_all(repo: Path, *options: str) -> None:
+    commit = ["commit", "--quiet", "--message", "Change", *options]
+    for command in (["add", "-A"], commit):
         author = ["-c", "user.name=Test", "-c", "user.email=test@example.org"]
         unsigned = ["-c", "commit.gpgsign=false"]
         subprocess.run(["git", "-C", repo, *author, *unsigned, *command], check=True)
@@ -80,6 +82,32 @@ def test_each_seed_is_fitted_scored_and_copied_back(
     assert float(micro["standard deviation"]) == 0
     assert not list(folder.rglob("*.tar"))
     assert provider.ended == ["pod-small"]
+
+
+def move_to_another_commit(use_case: Path) -> None:
+    """Amend the commit, so the one before is in no branch any more."""
+    (use_case / "new.txt").write_text("new", "utf-8")
+    commit_all(run_folder.REPO_ROOT, "--amend")
+
+
+@pytest.mark.parametrize("moment", ["the checks", "the pod's start"])
+def test_every_run_has_the_commit_of_the_trial_when_the_repo_moves_on_meanwhile(
+    moment: str, use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    tried = run_folder.git_commit()
+    moves = (remote_fit, "read_part") if moment == "the checks" else (provider, "create")
+    step = getattr(*moves)
+
+    def move_on_and_go_on(*arguments: Any) -> Any:
+        move_to_another_commit(use_case)
+        return step(*arguments)
+
+    monkeypatch.setattr(*moves, move_on_and_go_on)
+    folder = fit_remotely(use_case, [1], provider)
+    assert run_folder.git_commit() != tried
+    for run in ("run.json", "seed-1/fit/run.json"):
+        assert json.loads((folder / run).read_text("utf-8"))["git_commit"] == tried
 
 
 def test_the_pod_is_ended_and_the_seeds_before_are_kept_after_a_failure(

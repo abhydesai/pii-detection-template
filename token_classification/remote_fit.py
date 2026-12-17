@@ -44,30 +44,37 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
     use_case = load_use_case(use_case_folder)
     if use_case.remote is None:
         raise InvalidSettings("remote is not set, so there is no card to rent")
-    commit = _committed()
-    in_repo = _path_in_repo(use_case_folder)
-    trial, prepare_run = _find_trial(use_case_folder, commit)
-    read_part(prepare_run, "test", use_case)  # a fault in it would show after the fit
-    run_folder = create_run_folder(
-        use_case_folder,
-        "remote-fit",
-        use_case.name,
-        {"use_case": use_case_folder, "seeds": list(seeds)},
-        [trial, prepare_run],
-    )
-    pod = provider.create(use_case.remote)
-    try:
-        print(f"the pod is {pod}", file=sys.stderr)  # to end it by hand if all else fails
-        _copy_inputs(provider, pod, prepare_run)
-        for seed in seeds:
-            _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
-            _write_table(run_folder, seeds)
-    finally:
-        # After the terminal is closed a print fails, which must not keep the pod alive.
-        with suppress(OSError):
-            print(f"ending the pod {pod}", file=sys.stderr)
-        with stop_signals_ignored():
-            provider.end(pod)
+    with tempfile.TemporaryDirectory() as folder:
+        # The commit is taken once, here, so a commit made during the run changes nothing.
+        # This does not cover one made in the moment of these checks. The pod then refuses
+        # a bundle without the commit, or the settings kept here are the newer ones.
+        commit, bundle = _committed(), Path(folder) / "repo.bundle"
+        _git("bundle", "create", "--quiet", str(bundle), "HEAD")
+        in_repo = _path_in_repo(use_case_folder)
+        trial, prepare_run = _find_trial(use_case_folder, commit)
+        read_part(prepare_run, "test", use_case)  # else a fault shows after the fit
+        run_folder = create_run_folder(
+            use_case_folder,
+            "remote-fit",
+            use_case.name,
+            {"use_case": use_case_folder, "seeds": list(seeds)},
+            [trial, prepare_run],
+            commit=commit,
+        )
+        pod = provider.create(use_case.remote)
+        try:
+            # To end it by hand if all else fails.
+            print(f"the pod is {pod}", file=sys.stderr)
+            _copy_inputs(provider, pod, commit, bundle, prepare_run)
+            for seed in seeds:
+                _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
+                _write_table(run_folder, seeds)
+        finally:
+            with stop_signals_ignored():
+                # A print fails once the terminal is closed. The pod is ended even so.
+                with suppress(OSError):
+                    print(f"ending the pod {pod}", file=sys.stderr)
+                provider.end(pod)
     return run_folder
 
 
@@ -119,21 +126,21 @@ def _find_trial(use_case_folder: Path, commit: str) -> tuple[Path, Path]:
     raise InvalidSettings(f"no trial of this use case has passed at the commit {commit}")
 
 
-def _copy_inputs(provider: Provider, pod: str, prepare_run: Path) -> None:
-    """Put the repo at its commit and the prepare run on the pod, and install."""
-    with tempfile.TemporaryDirectory() as folder:
-        bundle, archive = Path(folder) / "repo.bundle", Path(folder) / "prepared.tar"
-        _git("bundle", "create", "--quiet", str(bundle), "HEAD")
-        with tarfile.open(archive, "w") as tar:
-            tar.add(prepare_run, arcname=_PREPARED)
-        provider.copy_to(pod, bundle, bundle.name)
-        provider.copy_to(pod, archive, archive.name)
+def _copy_inputs(
+    provider: Provider, pod: str, commit: str, bundle: Path, prepare_run: Path
+) -> None:
+    """Put the repo at the commit and the prepare run on the pod, and install."""
+    archive = bundle.with_name("prepared.tar")
+    with tarfile.open(archive, "w") as tar:
+        tar.add(prepare_run, arcname=_PREPARED)
+    provider.copy_to(pod, bundle, bundle.name)
+    provider.copy_to(pod, archive, archive.name)
     # A repo with its commit, not only its files, so each run there records the commit.
     provider.run(
         pod,
         f"tar --no-same-owner -xf {archive.name} && git init --quiet repo && cd repo"
         f" && git fetch --quiet ../{bundle.name} HEAD"
-        " && git checkout --quiet --detach FETCH_HEAD"
+        f" && git checkout --quiet --detach {commit}"
         " && uv sync --frozen --no-dev --group train",
     )
     # Without a GPU that works, the fit would run on the CPU until the time limit.

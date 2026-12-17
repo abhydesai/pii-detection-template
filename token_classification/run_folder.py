@@ -20,15 +20,19 @@ def create_run_folder(
     read_from: Sequence[Path] = (),
     seed: int | None = None,
     now: datetime | None = None,
+    commit: str | None = None,
 ) -> Path:
-    """Create `runs/<command>/<date>-<time>-<name>/` with its settings and `run.json`."""
+    """Create `runs/<command>/<date>-<time>-<name>/` with its settings and `run.json`.
+
+    The commit recorded is the repo's present one when none is given.
+    """
     stamp = (now or datetime.now()).strftime("%Y-%m-%d-%H%M%S")
     folder = _create_new(use_case_folder / "runs" / command, f"{stamp}-{name}")
     shutil.copyfile(use_case_folder / "settings.yaml", folder / "settings.yaml")
     run = {
         "command": command,
         "arguments": dict(arguments),
-        "git_commit": git_commit(),
+        "git_commit": commit or git_commit(),
         "seed": seed,
         "packages": {item.name: item.version for item in distributions()},
         "read_from": [str(path) for path in read_from],
