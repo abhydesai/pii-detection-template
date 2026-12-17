@@ -1,0 +1,30 @@
+# CoNLL-2003: named entities in news text, to check the training code. See README.md.
+name: conll2003
+classes: [PER, ORG, LOC, MISC]
+has_question: false
+
+datasets:
+  - name: conll2003
+    reader: reader.py:read_conll2003
+    source: https://data.deepai.org/conll2003.zip
+    sha256: 96a104d174ddae7558bab603f19382c5fe02ff1da5c077a7f3ce2ced1578a2c3
+    licence: "Reuters text, for research use"
+    split: official
+    label_map: {PER: PER, ORG: ORG, LOC: LOC, MISC: MISC}
+
+predictor:
+  fit: token_classification/tagger/fit.py:fit
+  load: token_classification/tagger/predictor.py:load
+  settings:
+    encoder: google-bert/bert-base-cased
+    revision: cd5ef92a9fb2f889e972770a36d4ed042daf221e
+    epochs: 10
+    learning_rate: 3e-5
+    batch_size: 16
+    seed: 1
+
+scorer: token_classification/scoring/exact_match.py:score
+
+remote:
+  card: "NVIDIA L4"
+  hours: 3

@@ -118,7 +118,12 @@ def fit(
         trainer.train()
         epochs = _epochs(trainer.state.log_history)
         _check_losses([epoch["loss"] for epoch in epochs])
-        model.save_pretrained(folder)
+        # Read as any checkpoint is. The trainer's own `load_best_model_at_end` leaves out
+        # the weights that `bert-base-cased` and others have under old names.
+        best = AutoModelForTokenClassification.from_pretrained(
+            trainer.state.best_model_checkpoint, dtype=torch.float32
+        )
+        best.save_pretrained(folder)
     tokenizer.save_pretrained(folder)
     thresholds: dict[str, Threshold] = {}
     if chosen.thresholds:
@@ -197,8 +202,8 @@ def _training_arguments(settings: TaggerSettings, checkpoints: str) -> TrainingA
         save_strategy="epoch",
         logging_strategy="epoch",
         logging_nan_inf_filter=False,  # else a loss that is no number is logged as 0
-        load_best_model_at_end=True,
-        metric_for_best_model="f1",
+        metric_for_best_model="f1",  # `fit` loads the checkpoint of the best epoch
+        greater_is_better=True,
         save_total_limit=1,
         remove_unused_columns=False,  # the examples have no columns
         report_to="none",

@@ -9,6 +9,7 @@ all four commands in the tests, so this holds on every change.
 ```
 use_cases/conll2003/
     settings.yaml      the settings below
+    README.md          what it is for, its target and its results
     reader.py          one function per dataset
     scorer.py          only where the use case scores in its own way
     runs/              run folders, git-ignored
@@ -29,7 +30,7 @@ has_question: false
 datasets:
   - name: conll2003
     reader: reader.py:read_conll2003
-    source: https://example.org/conll2003.zip     # where the files come from
+    source: https://data.deepai.org/conll2003.zip # where the files come from
     sha256: "..."                                 # of the downloaded file
     licence: "Reuters RCV1 text, research use"
     split: official                               # official, or by_group
@@ -98,9 +99,12 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   document markers.
 - **Predictor:** the tagger on `bert-base-cased`.
 - **Scores:** the exact-match scorer over all classes. The run also scores the same
-  predictions as word tags through `seqeval`, using `words.jsonl`. The two must give the
-  same counts. A difference is a fault in the pipeline's decoding or its mapping to
-  characters.
+  predictions as word tags through `seqeval`, using `words.jsonl`, with the script
+  `compare_with_seqeval.py` in the use case's folder. The two must give the same counts. A
+  difference is a fault in the pipeline's decoding or its mapping to characters.
+- **Spans inside a word:** a predicted span that starts or ends inside a word has no equal
+  in word tags. The script reports their number and counts each as a wrong span on both
+  sides.
 - **The target** is in the table below and in the use case's `README.md`, written before
   the paid run. The run passes when the mean over the seeds is at or above the lowest
   passing mean.
