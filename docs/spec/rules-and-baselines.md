@@ -126,8 +126,8 @@ predictor:
   pieces' spans are joined. The checkpoint's settings give its input's length in words. A
   span that lies across a cut is not found whole.
 - The checkpoint is downloaded from the Hugging Face Hub when it is first used. One that
-  comes without a tokenizer, as the one above, takes it from the encoder it was made
-  from, at that encoder's latest revision.
+  comes without a tokenizer and its encoder's settings, as the one above, takes them from
+  the encoder it was made from, at that encoder's latest revision.
 - It runs on the CPU.
 - `gliner` needs an earlier `transformers` than the group `train`, so it is installed
   without the default group: `uv run --no-dev --group gliner python -m
