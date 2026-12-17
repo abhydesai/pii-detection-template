@@ -82,6 +82,8 @@ def test_a_part_with_a_mistake_is_refused_by_its_name(tmp_path: Path) -> None:
         ([part, part], "its own name"),
         ([rules_part("codes", 1, "(", "CODE")], "the part codes: the rule codes"),
         ([part | {"load": "none.py:load"}], "the part codes: none.py is not in"),
+        ([part | {"classes": ["CODE", "X"]}], "the part codes: X is not a class"),
+        ([part | {"classes": ["WORD"]}], "its label CODE is not a class"),
         ([part | {"fit_run": str(tmp_path)}], "the part codes: there is no folder"),
     ]:
         with pytest.raises(InvalidSettings, match=message):

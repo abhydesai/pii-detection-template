@@ -27,6 +27,7 @@ class Part:
     load: str  # its file from the repo's root
     settings: dict[str, Any] = field(default_factory=dict)
     fit_run: str | None = None  # from the repo's root. None: the part has no fit
+    classes: tuple[str, ...] | None = None  # those it finds. None: the use case's
 
 
 @dataclass(frozen=True)
@@ -39,17 +40,14 @@ class JoinSettings:
 class JoinedPredictor:
     """Returns the spans of its parts, one of each two that overlap."""
 
-    def __init__(
-        self, parts: Sequence[tuple[int, Predictor]], classes: Sequence[str]
-    ) -> None:
-        self._parts = parts
-        self._classes = classes
+    def __init__(self, parts: Sequence[tuple[int, Predictor, Sequence[str]]]) -> None:
+        self._parts = parts  # the priority, the predictor and the classes of each
 
     def predict(self, records: Sequence[Record]) -> list[list[Span]]:
         """Return the spans of each record, in the records' order."""
         found: list[list[tuple[int, Span]]] = [[] for _ in records]
-        for priority, predictor in self._parts:
-            predictions = predict_spans(predictor, records, self._classes)
+        for priority, predictor, classes in self._parts:
+            predictions = predict_spans(predictor, records, classes)
             for spans, more in zip(found, predictions, strict=True):
                 spans.extend((priority, span) for span in more)
         return [join(spans) for spans in found]
@@ -69,7 +67,14 @@ def load(
     names = [part.name for part in parts]
     if not names or len(set(names)) < len(names):
         raise InvalidSettings("parts must hold at least one, each with its own name")
-    return JoinedPredictor([(p.priority, _load_part(p, classes)) for p in parts], classes)
+    joined = []
+    for part in parts:
+        own = classes if part.classes is None else part.classes
+        if unknown := [name for name in own if name not in classes]:
+            problem = f"{unknown[0]} is not a class of the use case"
+            raise InvalidSettings(f"the part {part.name}: {problem}")
+        joined.append((part.priority, _load_part(part, own), own))
+    return JoinedPredictor(joined)
 
 
 def _load_part(part: Part, classes: Sequence[str]) -> Predictor:

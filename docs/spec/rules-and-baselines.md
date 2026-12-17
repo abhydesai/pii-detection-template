@@ -65,12 +65,14 @@ predictor:
 
 - A part's `load` and `fit_run` are paths from the repo's root. A part with no fit leaves
   `fit_run` out. Predict takes no `--fit-run` for a join.
+- A part can name the `classes` it finds, when they are only some of the use case's. A
+  tagger needs them here when it was fitted without a class that the rules add.
 - Each part predicts on its own. Where spans of two parts overlap, the span of the part
   with the higher priority is kept. Within one priority the higher score wins, then the
   longer span, then the earlier start. A span with no score comes after those with one.
 - The result follows the contract: no two spans overlap.
-- The same function, `join`, settles overlapping spans inside one predictor's output, which
-  Presidio and GLiNER both produce.
+- The same function, `join`, settles overlapping spans inside one predictor's output,
+  which Presidio and GLiNER both produce.
 
 ## Presidio
 
