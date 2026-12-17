@@ -1,5 +1,5 @@
 {
-  "name": "token-classification-template",
+  "name": "pii-detection-template",
   "private": true,
   "scripts": {
     "format": "uv run ruff format . && uv run ruff check --fix .",

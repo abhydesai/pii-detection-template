@@ -1,6 +1,6 @@
 # Code of conduct
 
-Token Classification Template is maintained by one person. In its issues, pull requests
+PII Detection Template is maintained by one person. In its issues, pull requests
 and comments, discuss the work, not the person. Harassment, insults, discriminatory
 remarks, sexual content and posting someone's private information are not welcome here.
 

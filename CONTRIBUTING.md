@@ -1,12 +1,12 @@
-# Contributing to Token Classification Template
+# Contributing to PII Detection Template
 
-Token Classification Template is maintained by one person in their own time. Issues and
+PII Detection Template is maintained by one person in their own time. Issues and
 pull requests are welcome, and an answer may take a while.
 
 ## Issues
 
 - A bug or a proposal: use a form at
-  https://github.com/abhydesai/token-classification-template/issues/new/choose.
+  https://github.com/abhydesai/pii-detection-template/issues/new/choose.
 - A security problem: do not open an issue. Follow [SECURITY.md](SECURITY.md).
 - Never paste a key, a token or personal data into an issue or a pull request, not even
   inside a log. Replace it with `***` first.
