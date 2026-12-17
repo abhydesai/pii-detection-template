@@ -78,6 +78,10 @@ def fit(
         tokenizer.backend_tokenizer, chosen.window_tokens, chosen.overlap_tokens
     )
     examples, lost = _make_examples(train, encoder, tags)
+    # A batch without one tag has no loss, as of a blank text, which has no tokens.
+    examples = [each for each in examples if set(each.labels) != {_NOT_IN_THE_LOSS}]
+    if not examples:
+        raise InvalidSettings("the training records have no text to learn from")
     encoded = [encoder.encode(record) for record in development]
     set_seed(chosen.seed)  # the tagging head starts from random weights
     model = AutoModelForTokenClassification.from_pretrained(
