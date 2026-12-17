@@ -13,9 +13,8 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
-from token_classification.remote.provider import RemoteFailed
-from token_classification.remote.stop_signals import stop_signals_ignored
-from token_classification.use_case import RemoteSettings
+from reference.runpod.provider import RemoteFailed, Rental
+from reference.runpod.stop_signals import stop_signals_ignored
 
 _API = "https://api.runpod.io/v2"
 _IMAGE = "ghcr.io/astral-sh/uv:0.12.6-python3.12-trixie"  # it has git, tar and uv
@@ -50,18 +49,18 @@ class RunPod:
         keygen = ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "remote-fit"]
         subprocess.run([*keygen, "-f", str(self._ssh_key)], check=True)
 
-    def create(self, settings: RemoteSettings) -> str:
-        """Start a pod that ends itself after the settings' hours, and return its id."""
+    def create(self, rental: Rental) -> str:
+        """Start a pod that ends itself after the rental's hours, and return its id."""
         name = f"remote-fit-{uuid.uuid4().hex}"
         body = {
             "name": name,
             "image": _IMAGE,
-            "gpu": {"id": settings.card, "count": 1, "minCudaVersion": _CUDA},
+            "gpu": {"id": rental.card, "count": 1, "minCudaVersion": _CUDA},
             "disk": _DISK_GB,
             "ports": ["22/tcp"],
             "env": {"PUBLIC_KEY": self._ssh_key.with_suffix(".pub").read_text("utf-8")},
             "entrypoint": ["bash", "-c"],
-            "cmd": [_START % round(settings.hours * 3600)],
+            "cmd": [_START % round(rental.hours * 3600)],
             # The pod is deleted when its start command ends, not stopped or restarted.
             "restarts": {"policy": "NEVER", "terminateOnExit": True},
         }

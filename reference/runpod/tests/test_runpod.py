@@ -13,13 +13,12 @@ from typing import Any
 
 import pytest
 
-from token_classification.remote import runpod
-from token_classification.remote.provider import RemoteFailed
-from token_classification.remote.runpod import RunPod
-from token_classification.use_case import RemoteSettings
+from reference.runpod import runpod
+from reference.runpod.provider import RemoteFailed, Rental
+from reference.runpod.runpod import RunPod
 
 _KEY = "made-up-key"
-_CARD = RemoteSettings(card="a card", hours=1.5)
+_CARD = Rental(card="a card", hours=1.5)
 
 # Both run on this machine: `ssh` its last argument, and `scp` a copy without the host.
 _SSH = """#!/bin/sh

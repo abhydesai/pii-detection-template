@@ -128,8 +128,6 @@ trial described in [training-runs.md](training-runs.md). `predict` takes
   records. A record with no prediction is an error, never an empty prediction.
 - `evaluate` and `fit` refuse a record that is unlabelled.
 - `fit` takes `--seed`, which replaces the `seed` of the predictor's settings.
-- The fit on a rented GPU is a command of its own and also writes a run folder, which
-  [training-runs.md](training-runs.md) describes.
 - The tagger's export and its timing are commands of their own. Each also writes a run
   folder, which [tagger.md](tagger.md) describes.
 

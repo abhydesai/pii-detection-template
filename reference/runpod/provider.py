@@ -1,13 +1,30 @@
 """What the remote fit needs from a company that rents out computers with a GPU."""
 
+import math
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from token_classification.use_case import RemoteSettings
+from token_classification.use_case import InvalidSettings
 
 
 class RemoteFailed(RuntimeError):
     """A pod that could not be made, a command that failed on it, or a bad copy."""
+
+
+@dataclass(frozen=True)
+class Rental:
+    """The computer a remote fit rents."""
+
+    card: str  # as the provider names it
+    hours: float  # after which the pod ends itself, whatever it is doing
+
+    def __post_init__(self) -> None:
+        """Refuse a card or hours that nothing could be rented with."""
+        if not self.card.strip():
+            raise InvalidSettings("the card must have a name")
+        if not 0 < self.hours < math.inf:
+            raise InvalidSettings("the hours must be a number above 0")
 
 
 class Provider(Protocol):
@@ -17,8 +34,8 @@ class Provider(Protocol):
     which is empty at the start and is where commands run.
     """
 
-    def create(self, settings: RemoteSettings) -> str:
-        """Start a pod that ends itself after the settings' hours, and return its id.
+    def create(self, rental: Rental) -> str:
+        """Start a pod that ends itself after the rental's hours, and return its id.
 
         When this fails or is interrupted, it leaves no pod behind.
         """

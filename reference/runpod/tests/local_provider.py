@@ -6,8 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from token_classification.remote.provider import RemoteFailed
-from token_classification.use_case import RemoteSettings
+from reference.runpod.provider import RemoteFailed, Rental
 
 # Runs `uv run ... python ...` with the Python of the tests, and installs nothing. The
 # check of the GPU, the one `python -c`, passes.
@@ -32,8 +31,8 @@ class LocalProvider:
         (self.bin / "uv").write_text(_UV, "utf-8")
         (self.bin / "uv").chmod(0o755)
 
-    def create(self, settings: RemoteSettings) -> str:
-        pod = f"pod-{settings.card}"
+    def create(self, rental: Rental) -> str:
+        pod = f"pod-{rental.card}"
         (self.folder / pod).mkdir()
         return pod
 

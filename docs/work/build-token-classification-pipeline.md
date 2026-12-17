@@ -83,9 +83,12 @@ data files not counted.
       Then `remote/runpod.py`.
 - [x] 4.2 The CoNLL-2003 use case: its reader with the words file, the comparison with
       `seqeval`, its settings, and its `README.md` with the target and the margin.
-- [ ] 4.3 The run. The trial on the developer's machine, then five seeds on a rented GPU,
-      on the developer's go. Then the export of one seed's model, its 8-bit score and the
-      CPU timings. The results go into the use case's `README.md`.
+- [x] 4.2.1 The remote fit, the provider interface and the RunPod provider leave the
+      package, with their tests, for `reference/runpod/`.
+- [ ] 4.3 The run. The trial on the developer's machine, then five seeds on a rented GPU
+      with `reference/runpod/`, on the developer's go. Then the export of one seed's
+      model, its 8-bit score and the CPU timings. The results go into the use case's
+      `README.md`.
 
 **Stage 5: rules, the join and the baselines**
 
@@ -98,7 +101,8 @@ data files not counted.
 - [ ] 6.1 The TAB use case: its reader with the annotations file and its settings. Then
       its scorer with the benchmark's measures, and its `README.md` with the target copied
       from the paper. The pull requests change nothing under `token_classification/`.
-- [ ] 6.2 The run. The trial, then the training on a rented GPU, on the developer's go.
+- [ ] 6.2 The run. The trial, then the training on a rented GPU with
+      `reference/runpod/`, on the developer's go.
       Presidio and GLiNER are scored on the same test records. The results go into the
       use case's `README.md`.
 
@@ -125,6 +129,7 @@ data files not counted.
 | 3.5 | 2 | The export and the ONNX predictor; then the timing command |
 | 4.1 | 2 | The provider interface, the local provider and `remote_fit`; then the RunPod provider |
 | 4.2 | 1 | The CoNLL-2003 use case |
+| 4.2.1 | 1 | The move of the RunPod scripts out of the package |
 | 4.3 | 1 | The results of the run |
 | 5.1 | 1 | The rules predictor |
 | 5.2 | 1 | The join |
@@ -164,7 +169,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 3 and steps 4.1 and 4.2 are done. Start at step 4.3.
+Stages 0 to 3 and steps 4.1 to 4.2.1 are done. Start at step 4.3.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

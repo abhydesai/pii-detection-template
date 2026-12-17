@@ -73,6 +73,6 @@
 
   <!-- where it runs -->
   <rect x="380" y="400" width="300" height="50" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
-  <text x="530" y="421" text-anchor="middle" fill="#3D4858">A real Fit runs on a rented GPU.</text>
-  <text x="530" y="439" text-anchor="middle" fill="#3D4858">Everything else runs on one machine.</text>
+  <text x="530" y="421" text-anchor="middle" fill="#3D4858">A real Fit needs a GPU.</text>
+  <text x="530" y="439" text-anchor="middle" fill="#3D4858">Everything else runs on any machine.</text>
 </svg>

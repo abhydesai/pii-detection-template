@@ -55,14 +55,6 @@ class EvaluationSettings:
 
 
 @dataclass(frozen=True)
-class RemoteSettings:
-    """The computer a remote fit rents."""
-
-    card: str  # as the provider names it
-    hours: float  # after which the pod ends itself, whatever it is doing
-
-
-@dataclass(frozen=True)
 class UseCase:
     """The settings of a use case."""
 
@@ -73,7 +65,6 @@ class UseCase:
     predictor: PredictorSettings
     scorer: str
     evaluation: EvaluationSettings = EvaluationSettings()
-    remote: RemoteSettings | None = None  # None: it is not fitted on a rented GPU
 
 
 class _SettingsLoader(yaml.SafeLoader):
@@ -168,10 +159,6 @@ def _check(use_case: UseCase) -> None:
         raise InvalidSettings("evaluation.resamples must be at least 100")
     if use_case.evaluation.characters_around < 0:
         raise InvalidSettings("evaluation.characters_around cannot be below 0")
-    if use_case.remote is not None and not 0 < use_case.remote.hours < math.inf:
-        raise InvalidSettings("remote.hours must be a number above 0")
-    if use_case.remote is not None and not use_case.remote.card.strip():
-        raise InvalidSettings("remote.card must name a card")
     for dataset in use_case.datasets:
         _check_dataset(dataset, use_case.classes)
 
