@@ -27,7 +27,8 @@ MEASURES = (
 # that say little. The benchmark finds the words by part of speech with a language model.
 # This list has the ones that model finds most often in the annotations, so no model is
 # needed. It goes by spelling alone, so single words can differ from the benchmark's, and
-# it does not try to cover every one. A capital A or V is mostly an initial and is left out.
+# it does not try to cover every one. A capital A or V is mostly an initial, so it is
+# left out.
 _FREE_CHARACTERS = frozenset(" ,.-;:/&()[]–'\" ’“”")
 _FREE_WORDS = re.compile(
     r"\b(?:a|v|(?i:mr|mrs|ms|no|nr|about|of|and|or|but|nor|the|an|this|these|any|every|each"
