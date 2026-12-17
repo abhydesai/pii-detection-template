@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from token_classification.records import Record, Span
+from token_classification.records import InvalidRecord, Record, Span
 
 _RECORD_KEYS = {"id", "text", "question", "spans", "group"}
 _PREDICTION_KEYS = {"id", "spans"}
@@ -43,10 +43,12 @@ def read_predictions(path: Path) -> list[tuple[str, tuple[Span, ...]]]:
 
 
 def _write_lines(path: Path, lines: Iterable[Mapping[str, Any]]) -> None:
+    # Every line is made before the file is opened, so a refused one leaves no file.
+    text = "".join(
+        json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n" for line in lines
+    )
     # The newline is set so that a file has the same bytes on every system.
-    with path.open("w", encoding="utf-8", newline="\n") as file:
-        for line in lines:
-            file.write(json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _lines(path: Path) -> Iterator[tuple[int, bytes]]:
@@ -59,8 +61,8 @@ def _parse[T](path: Path, number: int, line: bytes, read: Callable[[Any], T]) ->
     """Read one line, naming the file and the line when it cannot be read.
 
     This covers the ways a file written by hand or by another tool usually goes wrong:
-    a line that is not UTF-8 or not JSON, a missing or unknown key, and a value of the wrong type. It
-    does not try to cover every possible input.
+    a line that is not UTF-8 or not JSON, a missing or unknown key, and a value of the
+    wrong type. It does not try to cover every possible input.
     """
     try:
         return read(json.loads(line.decode("utf-8"), parse_constant=_refuse_constant))
@@ -127,6 +129,8 @@ def _record_to_json(record: Record) -> dict[str, Any]:
     if record.group is not None:
         line["group"] = record.group
     if record.spans is not None:
+        if any(span.score is not None for span in record.spans):
+            raise InvalidRecord(record.id, "a span of a record has a score")
         line["spans"] = [_span_to_json(span) for span in record.spans]
     return line
 

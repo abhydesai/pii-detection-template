@@ -12,8 +12,9 @@ def split_by_group(
     """Return the records by part, each part near its share of them.
 
     The groups are shuffled with the seed, and each goes to the part that is furthest
-    below its share at that point. One text in two parts is refused, since a predictor
-    would be scored on a text it was trained on.
+    below its share at that point. A group that is large against the smallest part can
+    leave the parts far from their shares. One text in two parts is refused, since a
+    predictor would be scored on a text it was trained on.
     """
     groups: dict[str, list[Record]] = {}
     for record in records:
@@ -25,7 +26,10 @@ def split_by_group(
         part = max(shares, key=lambda p: shares[p] * len(records) - len(parts[p]))
         parts[part].extend(groups[name])
     if empty := [part for part, inside in parts.items() if not inside]:
-        raise ValueError(f"{len(groups)} groups leave no record for {', '.join(empty)}")
+        raise ValueError(
+            f"{len(groups)} groups leave no record for {', '.join(empty)}; "
+            "try another seed or other shares"
+        )
     _refuse_a_text_in_two_parts(parts)
     return parts
 

@@ -39,7 +39,11 @@ def create_run_folder(
 
 
 def _create_new(parent: Path, name: str) -> Path:
-    """Create a folder that did not exist, numbering the later ones of one second."""
+    """Create a folder that did not exist, numbering the later ones of one second.
+
+    This covers a name that is taken. It does not try to cover every way a folder can
+    fail to be made, such as a full disk, whose error is passed on as it is.
+    """
     parent.mkdir(parents=True, exist_ok=True)
     number = 1
     while True:
