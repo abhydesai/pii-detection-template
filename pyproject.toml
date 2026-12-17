@@ -1,0 +1,33 @@
+[project]
+name = "token-classification-template"
+version = "0"
+description = "A pipeline for token classification: a text in, spans with a class out."
+requires-python = ">=3.12"
+readme = "README.md"
+license = "MIT"
+# The base install runs the records, the commands' file handling and the scorers.
+dependencies = ["pyyaml"]
+
+[dependency-groups]
+dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["token_classification"]
+
+[tool.ruff]
+line-length = 90
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+# `--disable-socket` turns network access off, so no test can reach a server.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--disable-socket --cov=token_classification --cov-report=term-missing --cov-fail-under=80"

@@ -1,6 +1,6 @@
 # Build the token classification pipeline
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -41,10 +41,11 @@ Each step writes its tests first, then the code that passes them. A stage ends w
 checks passing. A pull request has at most about 700 changed lines, with lock files and
 data files not counted.
 
-**Stage 0: finish starting the project** (`docs/agents/START.md`, steps 4 to 7)
+**Stage 0: finish starting the project**
 
-- [ ] 0.1 Create the Python project: `pyproject.toml` with the dependency groups, the
-      `token_classification` package, `tests/`. Set up the checks, the hooks and the CI
+- [x] 0.1 Create the Python project: `pyproject.toml` with the `dev` group, the
+      `token_classification` package, `tests/`. The other dependency groups are each
+      added in the step whose code first uses them. Set up the checks, the hooks and the CI
       workflow, with the network blocked in tests. Add the community files. See the
       `check` job pass once on GitHub. Delete the start instructions.
 
@@ -140,8 +141,6 @@ costs money beyond the reviews.
 
 ## Answers to the start questions
 
-For steps 4 to 7 of `docs/agents/START.md`.
-
 - The project's name in a title is "Token Classification Template". It is a command-line
   tool and a package.
 - The repo is public, under the MIT license, at `abhydesai/token-classification-template`,
@@ -165,4 +164,9 @@ None.
 
 ## Notes for the next session
 
-Planning is done and the build has not started. Start at stage 0.
+Stage 0 is done. Start at step 1.1.
+
+Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
+"Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with
+"Security alerts" ticked, and check that "Insights", "Community standards" ticks each
+community file.

@@ -8,10 +8,10 @@ the run folder. The code is in `token_classification/`.
 ```python
 @dataclass(frozen=True)
 class Span:
-    start: int                    # the first character of the span
-    end: int                      # one past its last character
-    label: str                    # one of the use case's classes
-    score: float | None = None    # predictions only; each predictor says what it means
+    start: int  # the first character of the span
+    end: int  # one past its last character
+    label: str  # one of the use case's classes
+    score: float | None = None  # predictions only; each predictor says what it means
 
 
 @dataclass(frozen=True)
@@ -19,8 +19,8 @@ class Record:
     id: str
     text: str
     question: str | None = None
-    spans: tuple[Span, ...] | None = None    # None: unlabelled. (): labelled, no spans
-    group: str | None = None                 # None: the record is its own group
+    spans: tuple[Span, ...] | None = None  # None: unlabelled. (): labelled, no spans
+    group: str | None = None  # None: the record is its own group
 ```
 
 Rules, each with a test:
