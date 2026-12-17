@@ -24,13 +24,15 @@ from token_classification.records import InvalidRecord, Record
 from token_classification.scoring.exact_match import count
 from token_classification.scoring.metrics import Counts
 from token_classification.tagger.batches import make_batch, pad
+from token_classification.tagger.predictor import Tagger
 from token_classification.tagger.scores_to_spans import (
     join_window_scores,
     scores_to_spans,
 )
 from token_classification.tagger.settings import TaggerSettings, read_tagger_settings
 from token_classification.tagger.span_tags import tag_names, tag_tokens
-from token_classification.tagger.torch_model import takes_type_ids
+from token_classification.tagger.thresholds import Threshold, choose_thresholds
+from token_classification.tagger.torch_model import load_torch_model, takes_type_ids
 from token_classification.tagger.windows import EncodedRecord, RecordEncoder, Window
 from token_classification.use_case import InvalidSettings
 
@@ -77,7 +79,7 @@ def fit(
     )
     examples, lost = _make_examples(train, encoder, tags)
     # A batch without one tag has no loss, as of a blank text, which has no tokens.
-    examples = [each for each in examples if set(each.labels) != {_NOT_IN_THE_LOSS}]
+    examples = [each for each in examples if set(each.labels) - {_NOT_IN_THE_LOSS}]
     if not examples:
         raise InvalidSettings("the training records have no text to learn from")
     encoded = [encoder.encode(record) for record in development]
@@ -117,11 +119,19 @@ def fit(
         _check_losses([epoch["loss"] for epoch in epochs])
         model.save_pretrained(folder)
     tokenizer.save_pretrained(folder)
+    thresholds: dict[str, Threshold] = {}
+    if chosen.thresholds:
+        # Predicted as a load does it, so a threshold is set on the scores it is used on.
+        tagger = Tagger(
+            load_torch_model(folder), tokenizer.backend_tokenizer, chosen, classes
+        )
+        thresholds = choose_thresholds(development, tagger.predict(development), classes)
     spans = sum(len(record.spans or ()) for record in train)
     fitted = {
         "classes": list(classes),
         "settings": asdict(chosen),
         "epochs": epochs,
+        "thresholds": {label: asdict(each) for label, each in thresholds.items()},
         "train_spans": spans,
         "share_of_spans_the_tags_cannot_give_back": lost / spans if spans else None,
     }
