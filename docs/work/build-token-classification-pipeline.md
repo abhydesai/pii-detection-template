@@ -22,9 +22,9 @@ needs a model builds a tiny one, with its tokenizer, from invented text.
 | Exact match | Counts on hand-made cases: a match, a wrong class, a wrong edge, a missed span, an extra span. The same counts as `seqeval` on random spans over invented words. A ratio with nothing under it is `null`. Micro and macro totals. |
 | Character level | Counts on hand-made cases, and against a slow version that marks every character. Splitting one predicted span in two does not change the counts. |
 | Intervals | The same seed gives the same interval. Records of one group are resampled together. |
-| Spans to tags | Spans to tags and back returns the same spans, on tokenizers of three kinds built in the test. Two touching spans of one class stay two. Special tokens, padding and the question get no tag. A span that ends inside a token is counted and reported. |
+| Spans to tags | Spans to tags and back returns the same spans, on tokenizers of three kinds built in the test. Two touching spans of one class stay two. Special tokens, padding and the question get no tag. A span that ends inside a word is counted and reported. |
 | Windows | A text of any length is covered. Every text token gets one prediction. A span across every window edge is predicted whole, on made-up scores. A question that leaves too little room is an error. |
-| Tags to spans | A stray `I-` tag starts a span. Whitespace at a span's ends is trimmed. A span's score is the mean of its tokens' probabilities. |
+| Tags to spans | A stray `I-` tag starts a span. Whitespace at a span's ends is trimmed. A word is decided whole, for tokenizers of three kinds. A span's score is the mean of its words' probabilities. |
 | Fit | A tiny model fits about twenty invented records to an F1 near 1, saves, loads and predicts the same spans. The same seed gives the same model. `--trial` runs fit, predict and evaluate on a few records. |
 | Thresholds | The chosen threshold is the lowest of those with the best F1 on development. A class with no development span gets none. Loading applies them. |
 | Export | The ONNX model gives the same spans as the original on the tiny model. A predictor from the exported folder runs with `torch` not installed. |
@@ -85,6 +85,8 @@ data files not counted.
       `seqeval`, its settings, and its `README.md` with the target and the margin.
 - [x] 4.2.1 The remote fit, the provider interface and the RunPod provider leave the
       package, with their tests, for `reference/runpod/`.
+- [x] 4.2.2 The tagger decides per word: `words.py`, the spans from the mean of a word's
+      tokens, and the count of labels that end inside a word.
 - [ ] 4.3 The run. The trial on the developer's machine, then five seeds on a rented GPU
       with `reference/runpod/`, on the developer's go. Then the export of one seed's
       model, its 8-bit score and the CPU timings. The results go into the use case's
@@ -130,6 +132,7 @@ data files not counted.
 | 4.1 | 2 | The provider interface, the local provider and `remote_fit`; then the RunPod provider |
 | 4.2 | 1 | The CoNLL-2003 use case |
 | 4.2.1 | 1 | The move of the RunPod scripts out of the package |
+| 4.2.2 | 1 | The tagger decides per word |
 | 4.3 | 1 | The results of the run |
 | 5.1 | 1 | The rules predictor |
 | 5.2 | 1 | The join |
@@ -169,7 +172,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 3 and steps 4.1 to 4.2.1 are done. Start at step 4.3.
+Stages 0 to 3 and steps 4.1 to 4.2.2 are done. Start at step 4.3.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

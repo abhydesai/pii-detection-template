@@ -31,7 +31,7 @@ def test_a_long_text_gives_back_its_spans_across_every_window_edge(
     kind: str, question: str | None
 ) -> None:
     word = "Oslo Bergen "  # spans of two words, end to end, so every edge cuts one
-    text = "Ann  Lee, " + word * 60 + "\U0001f469‍\U0001f467 Café"
+    text = "Ann  Lee, " + word * 60 + "\U0001f469\u200d\U0001f467 Cafe\u0301"
     first = len("Ann  Lee, ")
     places = [
         Span(start, start + len(word) - 1, "PLACE")
@@ -89,20 +89,18 @@ def test_tokens_of_one_character_do_not_give_overlapping_spans() -> None:
     assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 4, "PERSON")]
 
 
-def test_a_token_an_earlier_span_holds_does_not_count_in_the_score() -> None:
-    # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
-    probabilities = [[0, 0, 0, 1, 0], [0.1, 0.5, 0, 0.4, 0], [0.1, 0, 0.9, 0, 0]]
-    scores = np.log(np.array(probabilities) + 1e-12)
-    offsets = [(0, 1), (0, 1), (1, 4)]
-    _, person = scores_to_spans("\U0001f469Ann", offsets, scores, TAGS)
-    assert person.label == "PERSON"
-    assert person.score == pytest.approx(0.9)
-
-
-def test_the_marks_an_earlier_span_takes_in_are_not_in_the_next_one() -> None:
+def test_tokens_of_one_letter_without_spaces_do_not_give_overlapping_spans() -> None:
     scores = scores_of(["B-PLACE", "B-PERSON", "I-PERSON"])
-    found = scores_to_spans("a\u0308b", [(0, 1), (1, 2), (2, 3)], scores, TAGS)
-    assert without_scores(found) == [Span(0, 2, "PLACE"), Span(2, 3, "PERSON")]
+    found = scores_to_spans("\u6771\u4eac", [(0, 1), (0, 1), (1, 2)], scores, TAGS)
+    assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 2, "PERSON")]
+
+
+def test_a_tie_gives_no_span_against_o_and_goes_on_with_the_span_before() -> None:
+    # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
+    probabilities = [[0.5, 0.5, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0.5, 0.5, 0, 0]]
+    scores = np.log(np.array(probabilities) + 1e-30)
+    found = scores_to_spans("Mr Ann Lee", [(0, 2), (3, 6), (7, 10)], scores, TAGS)
+    assert without_scores(found) == [Span(3, 10, "PERSON")]
 
 
 def test_a_stray_tag_starts_a_span_of_a_class_named_o() -> None:
@@ -117,12 +115,30 @@ def test_the_name_of_a_class_does_not_change_where_its_spans_end() -> None:
         assert without_scores(found) == [Span(0, 7, name)]
 
 
-def test_the_score_is_the_mean_probability_of_the_class_over_its_tokens() -> None:
+def test_a_word_is_decided_whole_from_the_mean_of_its_tokens() -> None:
+    offsets = [(0, 3), (3, 5), (5, 7), (8, 10)]
+    scores = scores_of(["O", "B-PLACE", "I-PLACE", "O"])
+    found = scores_to_spans("ROMANIA is", offsets, scores, TAGS)
+    assert without_scores(found) == [Span(0, 7, "PLACE")]
+    scores = scores_of(["O", "B-PLACE", "O", "O"])
+    assert scores_to_spans("ROMANIA is", offsets, scores, TAGS) == []
+
+
+def test_two_touching_spans_of_one_class_stay_two_when_their_words_have_tokens() -> None:
+    offsets = [(0, 2), (2, 4), (5, 7), (7, 9), (10, 13)]
+    scores = scores_of(["B-PLACE", "I-PLACE", "B-PLACE", "I-PLACE", "I-PLACE"])
+    found = scores_to_spans("Oslo Rome Bay", offsets, scores, TAGS)
+    assert without_scores(found) == [Span(0, 4, "PLACE"), Span(5, 13, "PLACE")]
+
+
+def test_the_score_is_the_mean_probability_of_the_class_over_its_words() -> None:
     # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
-    probabilities = np.array([[0.1, 0.6, 0.2, 0.1, 0.0], [0.4, 0.0, 0.5, 0.0, 0.1]])
-    scores = np.log(probabilities + 1e-12) + 3
-    (span,) = scores_to_spans("Ann Lee", [(0, 3), (4, 7)], scores, TAGS)
-    assert span.score == pytest.approx((0.8 + 0.5) / 2)
+    by_token = [[0.4, 0.5, 0.1, 0, 0], [0.2, 0.1, 0.7, 0, 0], [0.4, 0, 0.6, 0, 0]]
+    by_token.insert(2, [0, 0, 1, 0, 0])  # a token for the second space, which is no word
+    scores = np.log(np.array(by_token) + 1e-12) + 3
+    offsets = [(0, 2), (2, 3), (4, 4), (5, 8)]
+    (span,) = scores_to_spans("Ann  Lee", offsets, scores, TAGS)
+    assert span.score == pytest.approx(((0.6 + 0.8) / 2 + 0.6) / 2)
 
 
 def test_a_text_with_no_tokens_has_no_spans() -> None:

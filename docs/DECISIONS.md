@@ -115,3 +115,13 @@ built.
 - This narrows the entry of 2026-12-16 on real training runs: it is how this project makes
   its published scores, not a part of the template.
 - Rejected or not built: a remote fit command in the package.
+
+### 2026-12-17: the tagger decides per word, not per token
+
+- Why: deciding per token can give a part of a word, such as `AN` in `ROMANIA`. On the
+  CoNLL-2003 development set, deciding per word raised micro F1 in both fits that were
+  compared. `docs/spec/tagger.md` says what a word is.
+- A label that starts or ends inside a word can then not be predicted. The fit counts such
+  labels in the share of spans it reports as lost.
+- Rejected or not built: the tokenizer's own words. Those of some tokenizers hold the
+  punctuation next to a word, so a name before a comma could not be found.

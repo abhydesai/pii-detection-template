@@ -1,9 +1,9 @@
 """Turns the spans of a text into a BIO tag for each of its tokens."""
 
-import unicodedata
 from collections.abc import Sequence
 
 from token_classification.records import Span
+from token_classification.tagger.words import group_by_word, is_mark
 
 
 def tag_names(classes: Sequence[str]) -> list[str]:
@@ -20,27 +20,32 @@ def tag_tokens(
     class of the first span it overlaps. One with no characters, which some tokenizers
     make of a second space, is inside a span only when it is strictly between its ends.
 
-    A span is not given back when `settle_ends` does not make its ends of its tokens': one
-    of them is inside a word's token or on whitespace, or the tokenizer left out a
-    character there.
+    A span is not given back when it holds a part of a word alone, since a word is decided
+    whole. Nor is it when `settle_ends` does not make its ends of its tokens': one of them
+    is inside a token or on whitespace, or the tokenizer left out a character there.
     """
     in_order = sorted(spans, key=lambda span: span.start)
-    covered: list[tuple[int, int] | None] = [None] * len(in_order)
+    held: list[list[int]] = [[] for _ in in_order]  # the tokens of each span
     tags = []
     current = 0
-    for start, end in offsets:
+    for token, (start, end) in enumerate(offsets):
         while current < len(in_order) and in_order[current].end <= start:
             current += 1
         if current == len(in_order) or in_order[current].start >= end:
             tags.append("O")
             continue
-        before = covered[current]
-        tags.append(f"{'I' if before else 'B'}-{in_order[current].label}")
-        covered[current] = (before[0] if before else start, end)
-    lost = sum(
-        found is None or settle_ends(text, *found) != (span.start, span.end)
-        for span, found in zip(in_order, covered, strict=True)
-    )
+        tags.append(f"{'I' if held[current] else 'B'}-{in_order[current].label}")
+        held[current].append(token)
+    groups = group_by_word(text, offsets)
+    firsts = {group.start for group in groups}
+    lasts = {group.stop - 1 for group in groups}
+    lost = 0
+    for span, tokens in zip(in_order, held, strict=True):
+        if not tokens or tokens[0] not in firsts or tokens[-1] not in lasts:
+            lost += 1
+            continue
+        ends = settle_ends(text, offsets[tokens[0]][0], offsets[tokens[-1]][1])
+        lost += ends != (span.start, span.end)
     return tags, lost
 
 
@@ -54,6 +59,6 @@ def settle_ends(text: str, start: int, end: int) -> tuple[int, int]:
         end -= 1
     while start < end and text[start].isspace():
         start += 1
-    while start < end < len(text) and unicodedata.category(text[end]) == "Mn":
+    while start < end < len(text) and is_mark(text[end]):
         end += 1
     return start, end

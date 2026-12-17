@@ -7,6 +7,7 @@ import numpy as np
 from token_classification.records import Span
 from token_classification.tagger.span_tags import settle_ends
 from token_classification.tagger.windows import EncodedRecord
+from token_classification.tagger.words import group_by_word
 
 
 def join_window_scores(
@@ -30,38 +31,48 @@ def scores_to_spans(
     scores: np.ndarray,
     tags: Sequence[str],
 ) -> list[Span]:
-    """Return the spans of the text's highest-scoring tags, in order and apart.
+    """Return the spans of the text's most probable classes, in order and apart.
 
-    `scores` has a row per token and a column per tag, before the softmax. A span's score
-    is the mean over its tokens of the probability of its class, `B-` and `I-` together. A
-    token whose characters an earlier span holds is left out of the mean.
+    `scores` has a row per token and a column per tag, before the softmax. `tags` are
+    those of `tag_names`. Each word is decided whole, from the mean probabilities of its
+    tokens, so a span never holds a part of one. A span's score is the mean over its
+    words of the probability of its class, `B-` and `I-` together.
     """
     if not offsets:
         return []
     probabilities = _softmax(scores)
-    runs: list[tuple[str, list[int]]] = []
-    previous = None  # the class of the token before, if it has one
-    for token, best in enumerate(scores.argmax(axis=1).tolist()):
-        prefix, _, label = tags[best].partition("-")
-        if prefix == "I" and previous == label:
-            runs[-1][1].append(token)
-        elif prefix != "O":
-            runs.append((label, [token]))
-        previous = None if prefix == "O" else label
-    spans: list[Span] = []
-    for label, tokens in runs:
-        # Several tokens can stand for one character, such as an emoji. What an earlier
-        # span holds is left out here, so that two spans never overlap.
-        taken = spans[-1].end if spans else 0
-        start = max(offsets[tokens[0]][0], taken)
-        start, end = settle_ends(text, start, offsets[tokens[-1]][1])
-        if start >= end:
+    # A run is a class, its tokens, and the probability of the class in each word.
+    runs: list[tuple[str, range, list[float]]] = []
+    previous = None  # the class of the word before, if it has one
+    for tokens in group_by_word(text, offsets):
+        mean = probabilities[tokens.start : tokens.stop].mean(axis=0)
+        by_class = mean[1::2] + mean[2::2]  # `B-` and `I-`, which are side by side
+        best = int(by_class.argmax())
+        if mean[0] >= by_class[best]:
+            previous = None
             continue
-        # A token whose characters an earlier span holds is no token of this one.
-        kept = [token for token in tokens if offsets[token][1] > taken]
-        columns = [tags.index(f"{prefix}-{label}") for prefix in "BI"]
-        score = probabilities[np.ix_(kept, columns)].sum(axis=1).mean()
-        spans.append(Span(start, end, label, min(float(score), 1.0)))
+        begin, inside = 1 + 2 * best, 2 + 2 * best
+        label = tags[begin].removeprefix("B-")
+        # A token of whitespace can be in a span, and is no word of its score.
+        characters = text[offsets[tokens.start][0] : offsets[tokens.stop - 1][1]]
+        score = [float(by_class[best])] if characters.strip() else []
+        first = probabilities[tokens.start]
+        if label == previous and first[inside] >= first[begin]:
+            _, earlier, found = runs[-1]
+            joined = range(earlier.start, tokens.stop)
+            runs[-1] = (label, joined, [*found, *score])
+        else:
+            runs.append((label, tokens, score))
+        previous = label
+    spans: list[Span] = []
+    for label, tokens, found in runs:
+        # Some tokenizers give two tokens characters that overlap. What an earlier span
+        # holds is left out here, so that two spans never overlap.
+        taken = spans[-1].end if spans else 0
+        start = max(offsets[tokens.start][0], taken)
+        start, end = settle_ends(text, start, offsets[tokens.stop - 1][1])
+        if start < end and found:
+            spans.append(Span(start, end, label, min(float(np.mean(found)), 1.0)))
     return spans
 
 
