@@ -53,6 +53,13 @@ def check_record(record: Record, classes: Collection[str], has_question: bool) -
     check_spans(record.id, record.text, record.spans or (), classes)
 
 
+def check_labelled(records: Iterable[Record]) -> None:
+    """Raise `InvalidRecord` for an unlabelled record, where the labels are needed."""
+    for record in records:
+        if record.spans is None:
+            raise InvalidRecord(record.id, "it is unlabelled, and its labels are needed")
+
+
 def check_spans(
     record_id: str, text: str, spans: Iterable[Span], classes: Collection[str]
 ) -> None:

@@ -6,6 +6,7 @@ import shutil
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from token_classification.command_line import CheckFailed
 from token_classification.evaluate import evaluate
 from token_classification.fit import create_fit_run_folder, load_fit, read_part
 from token_classification.predict import predict
@@ -18,7 +19,7 @@ _RECORDS = 8  # of each part
 _NOT_KEPT = ("settings.yaml", "run.json", *(f"{part}.jsonl" for part in PARTS))
 
 
-class TrialFailed(RuntimeError):
+class TrialFailed(CheckFailed):
     """A trial that ran to its end and showed that the fit does not learn."""
 
 

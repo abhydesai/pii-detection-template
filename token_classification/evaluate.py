@@ -11,19 +11,21 @@ from token_classification.records import (
     InvalidRecord,
     Record,
     Span,
+    check_labelled,
     check_records,
     check_spans,
 )
 from token_classification.run_folder import create_run_folder, find_run_folders
 from token_classification.scoring.errors import list_errors
-from token_classification.use_case import UseCase, load_function, load_use_case
+from token_classification.use_case import load_function, load_use_case
 
 
 def evaluate(use_case_folder: Path, records_file: Path, predictions_file: Path) -> Path:
     """Write the scores of the use case's scorer, and return the run folder."""
     use_case = load_use_case(use_case_folder)
     records = read_records(records_file)
-    _check_labelled(records, use_case)
+    check_records(records, use_case.classes, use_case.has_question)
+    check_labelled(records)
     predictions = _match(records, read_predictions(predictions_file), use_case.classes)
     score = load_function(use_case.scorer, use_case_folder)
     # Before the scoring, so it copies the settings that were just read.
@@ -46,13 +48,6 @@ def evaluate(use_case_folder: Path, records_file: Path, predictions_file: Path) 
     around = use_case.evaluation.characters_around
     write_lines(run_folder / "errors.jsonl", list_errors(records, predictions, around))
     return run_folder
-
-
-def _check_labelled(records: Sequence[Record], use_case: UseCase) -> None:
-    check_records(records, use_case.classes, use_case.has_question)
-    for record in records:
-        if record.spans is None:
-            raise InvalidRecord(record.id, "it is unlabelled, so it cannot be scored")
 
 
 def _match(

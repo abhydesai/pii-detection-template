@@ -28,10 +28,10 @@ Update it in the same change that adds or replaces a choice.
 - `python-stdnum` and `phonenumbers` for the rules' validators, in place of hand-written
   checksums.
 - Dependency groups in `pyproject.toml`: `train` (`torch`, `transformers`, `accelerate`),
-  `infer` (`onnxruntime`, `numpy`, `tokenizers`), `rules`, `presidio` and `gliner`. The
-  base install has `pyyaml` only, so the records, the commands' file handling and the
-  scorers run with nothing heavy installed. Each group is added in the change whose code
-  first uses it. `dev` includes the groups the tests need.
+  `infer` (`onnxruntime`, `numpy`, `tokenizers`), `export` (`onnx`, `onnxscript`),
+  `rules`, `presidio` and `gliner`. The base install has `pyyaml` only, so the records,
+  the commands' file handling and the scorers run with nothing heavy installed. Each group
+  is added in the change whose code first uses it. `dev` includes the groups the tests need.
 - Readers parse a dataset's own files, downloaded once and checked against a hash. The
   `datasets` library is not used: the pipeline needs a file on disk, not a loader.
 - `seqeval` in the `dev` group only, as the reference the exact-match scorer is checked
