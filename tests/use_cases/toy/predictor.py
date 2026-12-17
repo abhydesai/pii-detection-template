@@ -1,5 +1,6 @@
-"""Finds the words of a dictionary in a text. It has no fit."""
+"""Finds the words of a dictionary in a text. A fit adds the words of the labels."""
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -29,5 +30,21 @@ class DictionaryPredictor:
 def load(
     folder: Path | None, settings: Mapping[str, Any], classes: Sequence[str]
 ) -> DictionaryPredictor:
-    """Return the predictor. Its words come from the settings, so it needs no folder."""
-    return DictionaryPredictor(settings["words"])
+    """Return the predictor, with the words of its fit or else those of the settings."""
+    if folder is None:
+        return DictionaryPredictor(settings["words"])
+    return DictionaryPredictor(json.loads((folder / "words.json").read_text("utf-8")))
+
+
+def fit(
+    train: Sequence[Record],
+    development: Sequence[Record],
+    settings: Mapping[str, Any],
+    classes: Sequence[str],
+    folder: Path,
+) -> list[float]:
+    """Write the settings' words and those of the labelled spans. It has no loss."""
+    found = {r.text[s.start : s.end]: s.label for r in train for s in r.spans or ()}
+    text = json.dumps({**settings["words"], **found})
+    (folder / "words.json").write_text(text, "utf-8")
+    return []

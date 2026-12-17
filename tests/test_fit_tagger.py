@@ -5,8 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import torch
-from transformers import training_args
 
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 from token_classification.predict import predict_spans
@@ -16,13 +14,7 @@ from token_classification.tagger.fit import fit
 from token_classification.tagger.predictor import load
 from token_classification.use_case import InvalidSettings
 
-
-@pytest.fixture(autouse=True)
-def on_a_cpu(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run on the CPU on every machine, so the numbers do not depend on its card."""
-    monkeypatch.setattr(training_args, "is_torch_mps_available", lambda: False)
-    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+pytestmark = pytest.mark.usefixtures("on_a_cpu")
 
 
 @pytest.fixture
@@ -33,6 +25,7 @@ def settings(tmp_path: Path) -> dict[str, Any]:
         "epochs": 25,
         "learning_rate": 0.01,
         "batch_size": 4,
+        "seed": 1,
         "window_tokens": 24,
         "overlap_tokens": 4,
     }
@@ -50,9 +43,10 @@ def test_a_tiny_encoder_learns_its_records_and_gives_them_back_after_a_load(
 ) -> None:
     records = invented_records(question)
     folder = tmp_path / "predictor"
-    fit(records, records, settings, CLASSES, folder)
+    losses = fit(records, records, settings, CLASSES, folder)
 
     fitted = json.loads((folder / "tagger.json").read_text("utf-8"))
+    assert losses == [epoch["loss"] for epoch in fitted["epochs"]]
     best = max(epoch["development_f1"] for epoch in fitted["epochs"])
     assert best > 0.95
     assert len(fitted["epochs"]) == 25

@@ -26,8 +26,11 @@ class Fit(Protocol):
         settings: Mapping[str, Any],
         classes: Sequence[str],
         folder: Path,
-    ) -> None:
-        """Train on the records and write everything a load needs into the folder."""
+    ) -> Sequence[float]:
+        """Train on the records and write everything a load needs into the folder.
+
+        Returns the training loss of each epoch, or nothing for a fit that has none.
+        """
         ...
 
 

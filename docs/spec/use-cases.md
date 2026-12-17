@@ -36,6 +36,7 @@ datasets:
     label_map: {PER: PER, ORG: ORG, LOC: LOC, MISC: MISC}
 
 predictor:
+  fit: token_classification/tagger/fit.py:fit       # left out when it has no fit
   load: token_classification/tagger/predictor.py:load
   settings:
     encoder: bert-base-cased
@@ -49,8 +50,9 @@ evaluation:                # may be left out; these are the defaults
 ```
 
 - **`classes`** are the labels a span can have.
-- **`reader`**, **`predictor.load`** and **`scorer`** are a file and a function in it. A
-  path is looked up in the use case folder first and then from the repo's root.
+- **`reader`**, **`predictor.fit`**, **`predictor.load`** and **`scorer`** are a file and a
+  function in it. A path is looked up in the use case folder first and then from the
+  repo's root.
 - **`label_map`** gives, for every label the dataset uses, the class it becomes or `drop`.
   A label of the dataset with no entry is an error, so no label is dropped silently.
 - **`split`** of `official` keeps the dataset's own training, development and test parts.

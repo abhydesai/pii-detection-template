@@ -51,8 +51,10 @@ def fit(
     settings: Mapping[str, Any],
     classes: Sequence[str],
     folder: Path,
-) -> None:
+) -> list[float]:
     """Train on the records, keep the best epoch on development, and write the folder.
+
+    It returns the mean training loss of each epoch.
 
     This refuses records it cannot learn from and a window the encoder has no room for.
     What else can be wrong with a checkpoint is left to `transformers` to say.
@@ -108,16 +110,18 @@ def fit(
         trainer.train()
         model.save_pretrained(folder)
     tokenizer.save_pretrained(folder)
+    epochs = _epochs(trainer.state.log_history)
     spans = sum(len(record.spans or ()) for record in train)
     fitted = {
         "classes": list(classes),
         "settings": asdict(chosen),
-        "epochs": _epochs(trainer.state.log_history),
+        "epochs": epochs,
         "train_spans": spans,
         "share_of_spans_the_tags_cannot_give_back": lost / spans if spans else None,
     }
     text = json.dumps(fitted, indent=2) + "\n"
     (folder / "tagger.json").write_text(text, "utf-8")
+    return [epoch["loss"] for epoch in epochs]
 
 
 def _check_records(records: Sequence[Record], part: str) -> None:

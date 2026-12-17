@@ -13,11 +13,16 @@ Where each part of the work runs, and how a fit is run on a rented GPU.
 
 ## The trial before a paid run
 
-`uv run python -m token_classification fit --use-case <folder> --trial` runs the same fit
-on a few records of each part for a few steps, on whatever device the machine has. It
-then predicts and evaluates on those records. It checks that the data loads, the loss
-falls, and the predictor saves, loads and predicts. Its scores mean nothing. A paid run
-starts only after its trial has passed.
+`uv run python -m token_classification fit --use-case <folder> --prepare-run <folder>
+--trial` runs the same fit with the same settings on eight records of each part, on
+whatever device the machine has. It takes records that have spans first. It then predicts
+and evaluates on those records. It checks that the data loads, the loss of the last epoch
+is below that of the first, and the predictor saves, loads and predicts. Its scores mean
+nothing.
+
+The trial's run folder is under `runs/trial/`. It gets `trial.json`, with the losses and
+the two Evaluate runs, only when the trial has passed. A fit that has a loss needs at least
+two epochs for its trial. A paid run starts only after its trial has passed.
 
 ## The run on a rented GPU
 

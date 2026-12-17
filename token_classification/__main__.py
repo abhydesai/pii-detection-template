@@ -7,10 +7,12 @@ from pathlib import Path
 
 from token_classification.download import DownloadFailed
 from token_classification.evaluate import evaluate
+from token_classification.fit import fit
 from token_classification.predict import predict
 from token_classification.prepare import prepare
 from token_classification.record_files import InvalidFile
 from token_classification.records import InvalidPredictions, InvalidRecord
+from token_classification.trial import TrialFailed, try_fit
 from token_classification.use_case import InvalidSettings
 
 # What the usual mistakes in the settings, the data or a path raise. Their messages say
@@ -22,6 +24,7 @@ _MISTAKES = (
     InvalidFile,
     InvalidPredictions,
     DownloadFailed,
+    TrialFailed,
     FileNotFoundError,
     IsADirectoryError,
     NotADirectoryError,
@@ -46,6 +49,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return command
 
     add("prepare", prepare, "Write a use case's datasets as files of records.")
+    command = add("fit", _fit, "Train a predictor on the records of a prepare run.")
+    command.add_argument("--prepare-run", type=Path, required=True, metavar="FOLDER")
+    command.add_argument(
+        "--trial",
+        action="store_true",
+        help="fit on a few records, then predict and evaluate on them",
+    )
     command = add("predict", predict, "Write a predictor's spans for a file of records.")
     _add_file(command, "records")
     command.add_argument(
@@ -68,6 +78,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
     print(run_folder)
     return 0
+
+
+def _fit(use_case_folder: Path, prepare_run: Path, trial: bool) -> Path:
+    return (try_fit if trial else fit)(use_case_folder, prepare_run)
 
 
 def _add_file(command: argparse.ArgumentParser, name: str) -> None:

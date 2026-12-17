@@ -12,6 +12,7 @@ datasets:
 
 predictor:
   load: predictor.py:load
+  fit: predictor.py:fit
   settings:
     words: {Ann: PERSON, Bo: PERSON, Oslo: PLACE, Rome: PLACE}
 

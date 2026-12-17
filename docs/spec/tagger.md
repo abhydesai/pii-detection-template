@@ -8,6 +8,7 @@ predictor. None of it is part of the contract.
 
 ```yaml
 predictor:
+  fit: token_classification/tagger/fit.py:fit
   load: token_classification/tagger/predictor.py:load
   settings:
     encoder: bert-base-cased      # any checkpoint with a tokenizer.json
