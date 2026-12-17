@@ -17,9 +17,14 @@ _WITHOUT_SPACES = re.compile(
 # that are not shown, such as the zero-width space, end one.
 _JOINERS = "\u00ad\u200c\u200d\u2060"
 
+# The voicing marks of half-width katakana, which Unicode has as letters.
+_HALF_WIDTH_MARKS = "\uff9e\uff9f"
+
 
 def is_mark(character: str) -> bool:
     """Return whether the character belongs to the one before, as an accent does."""
+    if character in _HALF_WIDTH_MARKS:
+        return True
     return unicodedata.category(character).startswith("M")
 
 

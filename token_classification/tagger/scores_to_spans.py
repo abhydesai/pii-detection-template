@@ -69,7 +69,7 @@ def scores_to_spans(
         taken = spans[-1].end if spans else 0
         start, end = settle_ends(text, max(words[0][0], taken), words[-1][1])
         if start < end:
-            score = np.mean([score for _, word_end, score in words if word_end > taken])
+            score = np.mean([score for _, word_end, score in words if word_end > start])
             spans.append(Span(start, end, label, min(float(score), 1.0)))
     return spans
 

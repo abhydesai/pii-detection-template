@@ -102,6 +102,16 @@ def test_a_word_an_earlier_span_holds_is_not_in_the_score() -> None:
     found = scores_to_spans("\u6771\u4eac", [(0, 1), (0, 1), (1, 2)], scores, TAGS)
     assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 2, "PERSON")]
     assert found[1].score == pytest.approx(0.9)
+    # The same with a space that the second token holds too.
+    found = scores_to_spans("\u6771 \u4eac", [(0, 1), (0, 2), (2, 3)], scores, TAGS)
+    assert without_scores(found) == [Span(0, 1, "PLACE"), Span(2, 3, "PERSON")]
+    assert found[1].score == pytest.approx(0.9)
+
+
+def test_a_span_takes_in_the_voicing_mark_of_half_width_katakana() -> None:
+    scores = scores_of(["B-PLACE", "O", "O"])
+    found = scores_to_spans("\uff76\uff9e\uff85", [(0, 1), (1, 2), (2, 3)], scores, TAGS)
+    assert without_scores(found) == [Span(0, 2, "PLACE")]
 
 
 def test_a_token_of_whitespace_does_not_end_a_span() -> None:
