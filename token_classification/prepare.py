@@ -25,6 +25,9 @@ def prepare(use_case_folder: Path) -> Path:
     refused leaves none of them.
     """
     use_case = load_use_case(use_case_folder)
+    run_folder = create_run_folder(
+        use_case_folder, "prepare", use_case.name, {"use_case": use_case_folder}
+    )
     sources = [
         (
             dataset,
@@ -33,9 +36,6 @@ def prepare(use_case_folder: Path) -> Path:
         )
         for dataset in use_case.datasets
     ]
-    run_folder = create_run_folder(
-        use_case_folder, "prepare", use_case.name, {"use_case": use_case_folder}
-    )
     parts: dict[str, list[Record]] = {part: [] for part in PARTS}
     for dataset, read, folder in sources:
         for part, records in _split(dataset, read(folder, run_folder)).items():
@@ -50,13 +50,13 @@ def prepare(use_case_folder: Path) -> Path:
 
 
 def _split(
-    dataset: DatasetSettings, read: Mapping[str, Sequence[Record]]
+    dataset: DatasetSettings, by_part: Mapping[str, Sequence[Record]]
 ) -> Mapping[str, Sequence[Record]]:
     """Return the records by part: the dataset's own parts, or a split by group."""
-    if unknown := sorted(read.keys() - set(PARTS)):
+    if unknown := sorted(by_part.keys() - set(PARTS)):
         problem = f"its reader returned the part {unknown[0]}, not one of {PARTS}"
         raise InvalidSettings(f"dataset {dataset.name}: {problem}")
     if dataset.shares is None:
-        return read
-    records = [record for part in read.values() for record in part]
+        return by_part
+    records = [record for part in by_part.values() for record in part]
     return split_by_group(records, dataset.shares, dataset.seed)
