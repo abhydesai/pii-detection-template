@@ -53,7 +53,8 @@ remote:                    # only for a fit on a rented GPU; see training-runs.m
   hours: 3
 ```
 
-- **`classes`** are the labels a span can have.
+- **`classes`** are the labels a span can have. Each has a name that is not empty, is given
+  once and is not `drop`.
 - **`reader`**, **`predictor.fit`**, **`predictor.load`** and **`scorer`** are a file and a
   function in it. A path is looked up in the use case folder first and then from the
   repo's root.
