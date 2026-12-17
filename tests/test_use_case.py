@@ -60,11 +60,20 @@ def test_a_label_written_twice_in_the_label_map_is_refused(tmp_path: Path) -> No
         load_use_case(tmp_path)
 
 
-def test_two_spellings_of_one_key_are_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("added", "key"),
+    [
+        ("names: {1: A, 01: B}", "1"),
+        ("names: {a: &a {x: 1}, b: &b {x: 2}, c: {<<: *a, <<: *b}}", "<<"),
+    ],
+)
+def test_a_key_that_is_read_as_an_earlier_one_is_refused(
+    added: str, key: str, tmp_path: Path
+) -> None:
     settings = (TOY / "settings.yaml").read_text("utf-8")
-    twice = settings.replace("  settings:\n", "  settings:\n    names: {1: A, 01: B}\n")
+    twice = settings.replace("  settings:\n", f"  settings:\n    {added}\n")
     (tmp_path / "settings.yaml").write_text(twice, "utf-8")
-    with pytest.raises(InvalidSettings, match="the key 1 is written twice"):
+    with pytest.raises(InvalidSettings, match=f"the key {key} is written twice"):
         load_use_case(tmp_path)
 
 

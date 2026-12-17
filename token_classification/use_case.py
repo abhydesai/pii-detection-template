@@ -64,13 +64,16 @@ class _SettingsLoader(yaml.SafeLoader):
         """Return the mapping as written; PyYAML would keep the last of two equal keys.
 
         Keys are compared as they are read, so `1` and `01` are equal. They are checked
-        here, before a `<<` adds those of another mapping, which a written key may override.
+        here, before a `<<` adds those of another mapping, which a written key may
+        override. This covers the keys a settings file has. It does not try to cover every
+        way YAML can write one.
         """
         node = super().compose_mapping_node(anchor)
         keys = [
-            self.construct_object(key, deep=True)
+            key.value
+            if key.tag == "tag:yaml.org,2002:merge"  # `<<`, which is not a value
+            else self.construct_object(key, deep=True)
             for key, _ in node.value
-            if key.tag != "tag:yaml.org,2002:merge"
         ]
         if repeated := [str(key) for key in keys if keys.count(key) > 1]:
             raise InvalidSettings(f"the key {repeated[0]} is written twice")
