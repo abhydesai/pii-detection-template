@@ -35,6 +35,8 @@ research use, so it is not in the repo: `data/` and `runs/` are ignored by git.
 | Development | 3,250 | 5,942 |
 | Test | 3,453 | 5,648 |
 
+The counts are the published ones, and Prepare gives the same on the real files.
+
 A record is a sentence, its words joined with single spaces. Its group is its document.
 
 ## Running it
@@ -57,10 +59,10 @@ uv run python use_cases/conll2003/compare_with_seqeval.py \
     --predictions <remote-fit run>/seed-1/predict/predictions.jsonl
 ```
 
-It prints both counts and fails when they differ. `seqeval` counts tags of whole words, so
-a predicted span that starts or ends inside a word has no equal there. The script prints
-the number of such spans and counts each as a wrong span on both sides. A high number
-points to a fault in how tokens are mapped to characters.
+It prints both counts of each class and fails when they differ. `seqeval` counts tags of
+whole words, so a predicted span that starts or ends inside a word has no equal there. The
+script prints the number of such spans and counts each as a wrong span on both sides. A
+high number points to a fault in how tokens are mapped to characters.
 
 ## Results
 

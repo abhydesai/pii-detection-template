@@ -55,19 +55,25 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
         {"use_case": use_case_folder, "seeds": list(seeds)},
         [trial, prepare_run],
     )
-    pod = provider.create(use_case.remote)
-    try:
-        print(f"the pod is {pod}", file=sys.stderr)  # to end it by hand if all else fails
-        _copy_inputs(provider, pod, commit, prepare_run)
-        for seed in seeds:
-            _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
-            _write_table(run_folder, seeds)
-    finally:
-        # After the terminal is closed a print fails, which must not keep the pod alive.
-        with stop_signals_ignored():
-            with suppress(OSError):
-                print(f"ending the pod {pod}", file=sys.stderr)
-            provider.end(pod)
+    with tempfile.TemporaryDirectory() as folder:
+        # Packed before the pod is rented, so a later change of the repo does not count.
+        bundle, archive = _pack_inputs(Path(folder), prepare_run)
+        if git_commit() != commit:
+            raise InvalidSettings("the repo's commit changed, so no card was rented")
+        pod = provider.create(use_case.remote)
+        try:
+            # To end it by hand if all else fails.
+            print(f"the pod is {pod}", file=sys.stderr)
+            _copy_inputs(provider, pod, bundle, archive)
+            for seed in seeds:
+                _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
+                _write_table(run_folder, seeds)
+        finally:
+            with stop_signals_ignored():
+                # A print fails once the terminal is closed. The pod is ended even so.
+                with suppress(OSError):
+                    print(f"ending the pod {pod}", file=sys.stderr)
+                provider.end(pod)
     return run_folder
 
 
@@ -119,24 +125,25 @@ def _find_trial(use_case_folder: Path, commit: str) -> tuple[Path, Path]:
     raise InvalidSettings(f"no trial of this use case has passed at the commit {commit}")
 
 
-def _copy_inputs(provider: Provider, pod: str, commit: str, prepare_run: Path) -> None:
-    """Put the repo at the trial's commit and the prepare run on the pod, and install.
+def _pack_inputs(folder: Path, prepare_run: Path) -> tuple[Path, Path]:
+    """Return a git bundle of the repo's commit, and an archive of the prepare run."""
+    bundle, archive = folder / "repo.bundle", folder / "prepared.tar"
+    _git("bundle", "create", "--quiet", str(bundle), "HEAD")
+    with tarfile.open(archive, "w") as tar:
+        tar.add(prepare_run, arcname=_PREPARED)
+    return bundle, archive
 
-    When the repo has moved to a branch without that commit since, the pod refuses it.
-    """
-    with tempfile.TemporaryDirectory() as folder:
-        bundle, archive = Path(folder) / "repo.bundle", Path(folder) / "prepared.tar"
-        _git("bundle", "create", "--quiet", str(bundle), "HEAD")
-        with tarfile.open(archive, "w") as tar:
-            tar.add(prepare_run, arcname=_PREPARED)
-        provider.copy_to(pod, bundle, bundle.name)
-        provider.copy_to(pod, archive, archive.name)
+
+def _copy_inputs(provider: Provider, pod: str, bundle: Path, archive: Path) -> None:
+    """Put the repo and the prepare run on the pod, and install."""
+    provider.copy_to(pod, bundle, bundle.name)
+    provider.copy_to(pod, archive, archive.name)
     # A repo with its commit, not only its files, so each run there records the commit.
     provider.run(
         pod,
         f"tar --no-same-owner -xf {archive.name} && git init --quiet repo && cd repo"
         f" && git fetch --quiet ../{bundle.name} HEAD"
-        f" && git checkout --quiet --detach {commit}"
+        " && git checkout --quiet --detach FETCH_HEAD"
         " && uv sync --frozen --no-dev --group train",
     )
     # Without a GPU that works, the fit would run on the CPU until the time limit.

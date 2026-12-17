@@ -3,6 +3,7 @@
 import json
 import random
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -18,7 +19,7 @@ from token_classification.use_case import REPO_ROOT, load_function, load_use_cas
 USE_CASE = REPO_ROOT / "use_cases" / "conll2003"
 read_conll2003 = load_function("reader.py:read_conll2003", USE_CASE)
 compare = load_function("compare_with_seqeval.py:compare", USE_CASE)
-run_comparison = load_function("compare_with_seqeval.py:main", USE_CASE)
+run_comparison: Any = load_function("compare_with_seqeval.py:main", USE_CASE)
 
 # Two documents. "Ann Lee" and "Bo" are two people with nothing between them.
 SENTENCES = """-DOCSTART- -X- -X- O
@@ -94,6 +95,15 @@ def test_a_line_in_another_format_is_refused(line: str, tmp_path: Path) -> None:
         read_conll2003(dataset, tmp_path)
 
 
+def test_each_file_is_read_into_its_own_part(tmp_path: Path) -> None:
+    for name in ("train", "valid", "test"):
+        text = f"-DOCSTART- -X- -X- O\n\n{name} NN B-NP O\n"
+        (tmp_path / f"{name}.txt").write_text(text, "utf-8")
+    parts = read_conll2003(tmp_path, tmp_path)
+    texts = {part: [record.text for record in parts[part]] for part in parts}
+    assert texts == {"train": ["train"], "development": ["valid"], "test": ["test"]}
+
+
 def test_a_sentence_before_the_first_document_is_refused(tmp_path: Path) -> None:
     dataset = write_dataset(tmp_path, "Ann NNP B-NP B-PER\n")
     with pytest.raises(InvalidFile, match="DOCSTART"):
@@ -122,7 +132,46 @@ def test_the_counts_equal_those_of_seqeval_on_random_predictions(tmp_path: Path)
     ours, theirs, inside_a_word = compare(*files)
 
     assert inside_a_word == cut > 0
-    assert theirs.true_positives > 0
-    assert ours == theirs + Counts(0, cut, 0)
+    assert theirs["PER"].true_positives > 0
+    assert ours == theirs
     arguments = ["--records", str(files[0]), "--predictions", str(files[1])]
     assert run_comparison(arguments) == 0
+
+
+def write_one_record(folder: Path, label: Span, predictions: list[str]) -> list[str]:
+    """Write the files of one record, and return the arguments of the comparison."""
+    write_records(folder / "test.jsonl", [Record("1", "Ann left", spans=(label,))])
+    write_predictions(folder / "predictions.jsonl", [(i, (label,)) for i in predictions])
+    (folder / "words.jsonl").write_text('{"id": "1", "words": [[0, 3], [4, 8]]}\n')
+    return [
+        *("--records", str(folder / "test.jsonl")),
+        *("--predictions", str(folder / "predictions.jsonl")),
+    ]
+
+
+def test_the_comparison_fails_when_a_class_has_other_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    arguments = write_one_record(tmp_path, Span(0, 3, "PER"), ["1"])
+    assert run_comparison(arguments) == 0
+    wrong = {"LOC": Counts(true_positives=1)}
+    monkeypatch.setitem(run_comparison.__globals__, "count", lambda *_: wrong)
+    assert run_comparison(arguments) == 1
+    assert "the counts differ" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("label", "predictions", "problem"),
+    [
+        (Span(0, 2, "PER"), ["1"], "not on whole words"),
+        (Span(0, 3, "PER"), ["1", "2"], "not those of these records"),
+        (Span(0, 3, "PER"), [], "not those of these records"),
+    ],
+    ids=["a label inside a word", "another record", "a missing record"],
+)
+def test_the_comparison_refuses_files_it_cannot_compare(
+    label: Span, predictions: list[str], problem: str, tmp_path: Path
+) -> None:
+    arguments = write_one_record(tmp_path, label, predictions)
+    with pytest.raises(ValueError, match=problem):
+        run_comparison(arguments)
