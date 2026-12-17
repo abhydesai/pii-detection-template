@@ -40,10 +40,6 @@ extend-select = ["C901"]
 [tool.ruff.lint.mccabe]
 max-complexity = 15
 
-# The checks run without the baselines' packages, as the tests do.
-[tool.ty.analysis]
-allowed-unresolved-imports = ["presidio_analyzer.**", "tldextract.**"]
-
 # `--disable-socket` turns network access off, so no test can reach a server.
 [tool.pytest.ini_options]
 testpaths = ["tests", "reference"]
