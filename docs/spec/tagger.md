@@ -10,7 +10,7 @@ predictor. None of it is part of the contract.
 predictor:
   load: token_classification/tagger/predictor.py:load
   settings:
-    encoder: bert-base-cased      # any checkpoint with a fast tokenizer
+    encoder: bert-base-cased      # any checkpoint with a tokenizer.json
     revision: "..."               # the checkpoint's pinned revision
     window_tokens: 512            # the longest input, special tokens included
     overlap_tokens: 128           # text tokens two neighbouring windows share, 1 or more
@@ -74,8 +74,8 @@ A span across the edge of a window is therefore predicted whole.
 - Some tokenizers make several tokens of one character, such as an emoji. A span leaves
   out the characters an earlier span holds, so two spans never overlap.
 - A span's score is the mean, over its tokens, of the probability of the span's class,
-  which is that of `B-` and `I-` together. It ranks spans. It is not a calibrated
-  probability.
+  which is that of `B-` and `I-` together. A token whose characters an earlier span holds
+  is left out. The score ranks spans. It is not a calibrated probability.
 
 ## Thresholds
 
@@ -91,9 +91,12 @@ in the development records gets no threshold.
 - The loop is `transformers`' `Trainer`. The model is the checkpoint's
   `AutoModelForTokenClassification`.
 - The development records choose the epoch that is kept, by micro F1 under exact match.
-- Fit writes into the predictor's folder: the model, the tokenizer, the classes, the
-  settings, the thresholds, and the share of spans the tags cannot express.
-- The same seed gives the same model on the same machine.
+- Fit writes into the predictor's folder the model, the tokenizer and `tagger.json`, which
+  holds the classes, the settings, the thresholds, the loss and the development F1 of each
+  epoch, and the share of the training spans the tags cannot give back.
+- A load uses the settings the fit wrote, and refuses a use case with other classes.
+- The same seed gives the same model on the same machine when it trains on a CPU. On a GPU
+  two runs of one seed can differ slightly.
 
 ## The export for a CPU
 

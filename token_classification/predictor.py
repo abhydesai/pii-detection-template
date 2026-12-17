@@ -16,12 +16,11 @@ class Predictor(Protocol):
         ...
 
 
-class FittablePredictor(Predictor, Protocol):
-    """A predictor that is trained on records before it is loaded."""
+class Fit(Protocol):
+    """Trains a predictor on records, before it is loaded."""
 
-    @classmethod
-    def fit(
-        cls,
+    def __call__(
+        self,
         train: Sequence[Record],
         development: Sequence[Record],
         settings: Mapping[str, Any],
