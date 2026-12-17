@@ -126,5 +126,8 @@ folder holds:
   versions of the installed packages, and the run folders it read from.
 - The command's results, as in the table above.
 
+The seed of a split by group is the dataset's, in `settings.yaml`. A command that fails
+may leave its run folder behind, without the files in the table above.
+
 A run folder is never written twice: a second run in the same second gets `-2` at the end
 of its name. `runs/` is git-ignored.

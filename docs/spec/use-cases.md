@@ -59,16 +59,21 @@ scorer: token_classification/scoring/exact_match.py:score
 ## Readers
 
 ```python
-def read_conll2003(folder: Path) -> dict[str, list[Record]]:
+def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
     """Return the dataset's records by part: train, development, test."""
 ```
 
-- A reader parses the dataset's own files from `data/<name>/`. Prepare downloads them from
-  `source` when they are missing and checks the hash. A reader never fetches anything.
+- A reader parses the dataset's own files from `folder`, which is `data/<name>/`. A reader
+  never fetches anything.
+- When that folder is missing, Prepare downloads the one file at `source` into it, and
+  unpacks it there when its name ends in `.zip`. It checks the file's hash on every run. A
+  file with another hash is refused.
 - A reader returns the dataset's own labels. Prepare applies the label map and then checks
   every record.
-- A reader may write files of its own into the prepare run, for a scorer of its use case
-  to read. The pipeline does not read them.
+- A reader may write files of its own into `run_folder`, the folder of the prepare run,
+  for a scorer of its use case to read. The pipeline does not read them.
+- The records of all the datasets go into the same three files. A dataset may leave a part
+  out, and Prepare fails when no dataset gives a record for a part.
 
 ## CoNLL-2003
 

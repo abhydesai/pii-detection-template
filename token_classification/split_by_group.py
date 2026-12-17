@@ -4,6 +4,7 @@ import random
 from collections.abc import Mapping, Sequence
 
 from token_classification.records import InvalidRecord, Record
+from token_classification.use_case import InvalidSettings
 
 
 def split_by_group(
@@ -26,7 +27,7 @@ def split_by_group(
         part = max(shares, key=lambda p: shares[p] * len(records) - len(parts[p]))
         parts[part].extend(groups[name])
     if empty := [part for part, inside in parts.items() if not inside]:
-        raise ValueError(
+        raise InvalidSettings(
             f"{len(groups)} groups leave no record for {', '.join(empty)}; "
             "try another seed or other shares"
         )
