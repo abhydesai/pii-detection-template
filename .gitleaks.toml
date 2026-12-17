@@ -10,13 +10,3 @@ id = "home-folder-path"
 description = "A path inside a person's home folder"
 regex = '''(?:^|[^A-Za-z0-9._-])(?:/Users/|/home/|[A-Za-z]:[\\/]+(?i:users)[\\/]+)([A-Za-z0-9._-]+)'''
 secretGroup = 1
-
-# Folders that tools write on each machine and git ignores hold such paths.
-[[rules.allowlists]]
-paths = [
-  '''(?:^|/)(?:\.venv|node_modules|\.ruff_cache|\.pytest_cache|__pycache__)/''',
-  '''^(?:\./)?(?:planning|panels|briefs|\.scratch|ai-code-review-findings\.answers)/''',
-  '''^(?:\./)?ai-code-review-findings\.json$''',
-  '''^(?:\./)?\.claude/(?:settings\.local\.json$|worktrees/)''',
-  '''(?:^|/)use_cases/[^/]+/(?:data|runs)/''',
-]

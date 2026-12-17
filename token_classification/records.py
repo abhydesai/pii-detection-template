@@ -39,6 +39,8 @@ def check_record(record: Record, classes: Collection[str], has_question: bool) -
         raise InvalidRecord(record.id, "the use case has a question and it has none")
     if not has_question and record.question is not None:
         raise InvalidRecord(record.id, "the use case has no question and it has one")
+    if any(span.score is not None for span in record.spans or ()):
+        raise InvalidRecord(record.id, "a span of a record has a score")
     check_spans(record.id, record.text, record.spans or (), classes)
 
 
