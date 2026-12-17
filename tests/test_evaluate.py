@@ -111,3 +111,25 @@ def test_a_predicted_span_outside_the_text_is_named_as_a_prediction(toy: Path) -
     write_predictions(toy / "predictions.jsonl", [("a", (Span(0, 9, "PERSON"),))])
     with pytest.raises(InvalidPredictions, match="in the predictions, .*outside"):
         evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")
+
+
+def test_a_scorer_finds_the_files_beside_the_records_through_a_link(toy: Path) -> None:
+    (toy / "scorer.py").write_text(
+        "from token_classification.scoring import exact_match\n"
+        "def score(records, predictions, use_case, records_folder):\n"
+        "    assert (records_folder / 'kept.jsonl').is_file()\n"
+        "    return exact_match.score(records, predictions, use_case, records_folder)\n",
+        "utf-8",
+    )
+    settings = (toy / "settings.yaml").read_text("utf-8")
+    own = settings.replace("token_classification/scoring/exact_match.py", "scorer.py")
+    (toy / "settings.yaml").write_text(own, "utf-8")
+    (toy / "prepared").mkdir()
+    (toy / "prepared" / "kept.jsonl").touch()
+    write_records(toy / "prepared" / "test.jsonl", [Record("a", "Ann.", spans=(ANN,))])
+    (toy / "latest.jsonl").symlink_to(toy / "prepared" / "test.jsonl")
+    write_predictions(toy / "predictions.jsonl", [("a", (ANN,))])
+
+    run_folder = evaluate(toy, toy / "latest.jsonl", toy / "predictions.jsonl")
+
+    assert (run_folder / "metrics.json").is_file()
