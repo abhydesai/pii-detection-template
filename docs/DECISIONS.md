@@ -95,3 +95,12 @@ built.
 - Why: the repo is public. They are the code of conduct, the contributing guide, the
   security policy, the issue forms and the pull request template.
 - Rejected or not built: none was declined.
+
+### 2026-12-17: the template is for PII detection, and the pipeline inside stays general
+
+- Why: good models already exist for named entities and part-of-speech tagging, and PII
+  needs steps after detection that a general template would not have. The pipeline's code
+  still holds nothing about a PII type.
+- The project is named PII Detection Template. CoNLL-2003 stays as a check that the
+  training code reproduces a published score, and TAB is the PII use case.
+- Rejected or not built: renaming the Python package `token_classification`.
