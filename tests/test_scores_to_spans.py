@@ -95,6 +95,22 @@ def test_tokens_of_one_letter_without_spaces_do_not_give_overlapping_spans() -> 
     assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 2, "PERSON")]
 
 
+def test_a_word_an_earlier_span_holds_is_not_in_the_score() -> None:
+    # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
+    by_token = [[0, 0, 0, 1, 0], [0.1, 0.5, 0, 0.4, 0], [0.1, 0, 0.9, 0, 0]]
+    scores = np.log(np.array(by_token) + 1e-12)
+    found = scores_to_spans("\u6771\u4eac", [(0, 1), (0, 1), (1, 2)], scores, TAGS)
+    assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 2, "PERSON")]
+    assert found[1].score == pytest.approx(0.9)
+
+
+def test_a_token_of_whitespace_does_not_end_a_span() -> None:
+    offsets = [(0, 3), (4, 4), (5, 8)]
+    scores = scores_of(["B-PERSON", "O", "I-PERSON"])
+    found = scores_to_spans("Ann  Lee", offsets, scores, TAGS)
+    assert without_scores(found) == [Span(0, 8, "PERSON")]
+
+
 def test_a_tie_gives_no_span_against_o_and_goes_on_with_the_span_before() -> None:
     # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
     probabilities = [[0.5, 0.5, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0.5, 0.5, 0, 0]]
@@ -122,6 +138,18 @@ def test_a_word_is_decided_whole_from_the_mean_of_its_tokens() -> None:
     assert without_scores(found) == [Span(0, 7, "PLACE")]
     scores = scores_of(["O", "B-PLACE", "O", "O"])
     assert scores_to_spans("ROMANIA is", offsets, scores, TAGS) == []
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_kind_of_tokenizer_has_its_words_decided_whole(kind: str) -> None:
+    text = "in Nolamen today"
+    encoded = RecordEncoder(tiny_tokenizer(kind), 40, 8).encode(Record("a", text))
+    tags, _ = tag_tokens(text, [Span(3, 10, "PLACE")], encoded.offsets)
+    first = tags.index("B-PLACE")
+    assert tags.count("I-PLACE") > 1
+    tags[first] = "O"
+    found = scores_to_spans(text, encoded.offsets, scores_of(tags), TAGS)
+    assert without_scores(found) == [Span(3, 10, "PLACE")]
 
 
 def test_two_touching_spans_of_one_class_stay_two_when_their_words_have_tokens() -> None:
