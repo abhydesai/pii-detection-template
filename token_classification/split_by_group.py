@@ -17,9 +17,9 @@ def split_by_group(
     leave the parts far from their shares. One text in two parts is refused, since a
     predictor would be scored on a text it was trained on.
     """
-    groups: dict[str, list[Record]] = {}
+    groups: dict[tuple[str, str], list[Record]] = {}
     for record in records:
-        groups.setdefault(record.group or record.id, []).append(record)
+        groups.setdefault(record.group_key, []).append(record)
     names = list(groups)
     random.Random(seed).shuffle(names)
     parts: dict[str, list[Record]] = {part: [] for part in shares}

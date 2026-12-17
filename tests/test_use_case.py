@@ -62,6 +62,14 @@ def test_a_label_written_twice_in_the_label_map_is_refused(tmp_path: Path) -> No
         load_use_case(tmp_path)
 
 
+def test_two_spellings_of_one_key_are_refused(tmp_path: Path) -> None:
+    settings = (TOY / "settings.yaml").read_text("utf-8")
+    twice = settings.replace("  settings:\n", "  settings:\n    names: {1: A, 01: B}\n")
+    (tmp_path / "settings.yaml").write_text(twice, "utf-8")
+    with pytest.raises(InvalidSettings, match="the key 1 is written twice"):
+        load_use_case(tmp_path)
+
+
 def test_a_key_written_beside_a_merged_mapping_overrides_it(tmp_path: Path) -> None:
     settings = (TOY / "settings.yaml").read_text("utf-8")
     merged = settings.replace(
