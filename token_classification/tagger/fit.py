@@ -53,11 +53,9 @@ def fit(
     """Train on the records, keep the best epoch on development, and write the folder."""
     chosen = read_tagger_settings(settings)
     tags = tag_names(classes)
-    checkpoint = {
-        "pretrained_model_name_or_path": chosen.encoder,
-        "revision": chosen.revision,
-    }
-    tokenizer = AutoTokenizer.from_pretrained(**checkpoint)
+    tokenizer: Any = AutoTokenizer.from_pretrained(
+        chosen.encoder, revision=chosen.revision
+    )
     _check_tokenizer(tokenizer, chosen)
     encoder = RecordEncoder(
         tokenizer.backend_tokenizer, chosen.window_tokens, chosen.overlap_tokens
@@ -66,7 +64,8 @@ def fit(
     encoded = [encoder.encode(record) for record in development]
     set_seed(chosen.seed)  # the tagging head starts from random weights
     model = AutoModelForTokenClassification.from_pretrained(
-        **checkpoint,
+        chosen.encoder,
+        revision=chosen.revision,
         dtype=torch.float32,
         id2label=dict(enumerate(tags)),
         label2id={tag: index for index, tag in enumerate(tags)},
@@ -79,7 +78,11 @@ def fit(
         return {name: torch.from_numpy(array) for name, array in arrays.items()}
 
     def score(prediction: EvalPrediction) -> dict[str, float]:
-        return {"f1": _micro_f1(development, encoded, prediction.predictions, tags)}
+        return {
+            "f1": _micro_f1(
+                development, encoded, np.asarray(prediction.predictions), tags
+            )
+        }
 
     with tempfile.TemporaryDirectory() as checkpoints:
         trainer = Trainer(
@@ -150,6 +153,7 @@ def _training_arguments(settings: TaggerSettings, checkpoints: str) -> TrainingA
         save_total_limit=1,
         remove_unused_columns=False,  # the examples have no columns
         report_to="none",
+        dataloader_pin_memory=torch.cuda.is_available(),
     )
 
 

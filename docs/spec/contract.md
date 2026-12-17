@@ -53,10 +53,9 @@ class Predictor(Protocol):
         """Return the spans of each record, in the records' order."""
 
 
-class FittablePredictor(Predictor, Protocol):
-    @classmethod
-    def fit(
-        cls,
+class Fit(Protocol):  # of a predictor that is trained before it is loaded
+    def __call__(
+        self,
         train: Sequence[Record],
         development: Sequence[Record],
         settings: Mapping[str, Any],
