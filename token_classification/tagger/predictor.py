@@ -15,6 +15,7 @@ from token_classification.tagger.scores_to_spans import (
 )
 from token_classification.tagger.settings import TaggerSettings, read_tagger_settings
 from token_classification.tagger.span_tags import tag_names
+from token_classification.tagger.thresholds import Threshold, keep_above
 from token_classification.tagger.windows import RecordEncoder, Window
 from token_classification.use_case import InvalidSettings
 
@@ -31,6 +32,7 @@ class Tagger:
         tokenizer: Tokenizer,
         settings: TaggerSettings,
         classes: Sequence[str],
+        thresholds: Mapping[str, Threshold] | None = None,
     ) -> None:
         self._score_windows = score_windows
         self._encoder = RecordEncoder(
@@ -38,6 +40,7 @@ class Tagger:
         )
         self._batch_size = settings.batch_size
         self._tags = tag_names(classes)
+        self._thresholds = thresholds or {}
 
     def predict(self, records: Sequence[Record]) -> list[list[Span]]:
         """Return the spans of each record, in the records' order."""
@@ -46,7 +49,8 @@ class Tagger:
         spans = []
         for record, each in zip(records, encoded, strict=True):
             joined = join_window_scores(each, [next(scores) for _ in each.windows])
-            spans.append(scores_to_spans(record.text, each.offsets, joined, self._tags))
+            found = scores_to_spans(record.text, each.offsets, joined, self._tags)
+            spans.append(keep_above(found, self._thresholds))
         return spans
 
     def _score(self, windows: Sequence[Window]) -> list[np.ndarray]:
@@ -87,4 +91,5 @@ def load(
         tokenizer,
         read_tagger_settings(fitted["settings"]),
         classes,
+        {label: Threshold(**each) for label, each in fitted["thresholds"].items()},
     )

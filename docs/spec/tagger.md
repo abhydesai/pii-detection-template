@@ -82,9 +82,10 @@ A span across the edge of a window is therefore predicted whole.
 With `thresholds: true`, fit ends by predicting the development records and choosing, for
 each class, the lowest score a span of that class must have. The choice is the value that
 gives the highest F1 of that class under exact match on the development records, and the
-lowest such value on a tie. The thresholds and the development scores behind them are
-written into the predictor's folder, and loading applies them. A class with no label span
-in the development records gets no threshold.
+lowest such value on a tie. The values tried are 0, which keeps every span, and the middle
+between each two neighbouring scores. The thresholds are written into the predictor's
+folder with each class's development F1, with and without its threshold, and loading
+applies them. A class with no label span in the development records gets no threshold.
 
 ## Training
 

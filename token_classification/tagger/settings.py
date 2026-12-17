@@ -19,6 +19,7 @@ class TaggerSettings:
     seed: int
     window_tokens: int = 512  # the longest input, special tokens included
     overlap_tokens: int = 128  # text tokens shared by two neighbouring windows
+    thresholds: bool = False  # true sets a threshold per class on development
 
 
 def read_tagger_settings(settings: Mapping[str, Any]) -> TaggerSettings:
