@@ -1,6 +1,7 @@
 """Downloads a dataset's file, checks its hash and unpacks it."""
 
 import hashlib
+import http.client
 import shutil
 import tempfile
 import urllib.request
@@ -36,7 +37,9 @@ def get_dataset_folder(dataset: DatasetSettings, data_folder: Path) -> Path:
     name = PurePosixPath(unquote(urlsplit(dataset.source).path)).name or "download"
     if not folder.exists():
         _download(dataset.source, dataset.sha256, folder, name)
-    elif not (folder / name).is_file() or _sha256(folder / name) != dataset.sha256:
+    elif (
+        not (folder / name).is_file() or _sha256(folder / name) != dataset.sha256.lower()
+    ):
         raise DownloadFailed(
             f"{folder} does not hold {name} with the sha256 of the settings; "
             "delete the folder to download it again"
@@ -57,10 +60,13 @@ def _download(source: str, sha256: str, folder: Path, name: str) -> None:
                 file.open("wb") as out,
             ):
                 shutil.copyfileobj(response, out)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, http.client.HTTPException) as error:
             raise DownloadFailed(f"{source} could not be downloaded: {error}") from error
-        if (found := _sha256(file)) != sha256:
-            raise DownloadFailed(f"{source} has the sha256 {found}, not {sha256}")
+        if (found := _sha256(file)) != sha256.lower():
+            raise DownloadFailed(
+                f"{source} has the sha256 {found}, not {sha256}; "
+                "the download may be incomplete, or the file has changed"
+            )
         if file.suffix == ".zip":
             with zipfile.ZipFile(file) as archive:
                 archive.extractall(unfinished)

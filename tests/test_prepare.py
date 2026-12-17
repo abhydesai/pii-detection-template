@@ -78,16 +78,28 @@ def test_a_run_that_fails_writes_no_records(toy: Path) -> None:
     ("returned", "problem"),
     [
         ("{'dev': []}", "returned the part dev"),
-        ("{'train': [], 'test': []}", "no dataset gives a record for the train part"),
+        ("{'train': [], 'test': []}", "hold no records"),
     ],
 )
-def test_parts_that_are_unknown_or_empty_are_refused(
+def test_an_unknown_part_or_no_record_at_all_is_refused(
     returned: str, problem: str, toy: Path
 ) -> None:
     reader = f"def read_people(folder, run_folder):\n    return {returned}\n"
     (toy / "reader.py").write_text(reader, "utf-8")
     with pytest.raises(InvalidSettings, match=problem):
         prepare(toy)
+
+
+def test_a_dataset_with_a_test_part_alone_is_prepared(toy: Path) -> None:
+    reader = (
+        "from token_classification.records import Record\n"
+        "def read_people(folder, run_folder):\n"
+        "    return {'test': [Record('only', 'It snowed.', spans=())]}\n"
+    )
+    (toy / "reader.py").write_text(reader, "utf-8")
+    run_folder = prepare(toy)
+    assert [r.id for r in read_records(run_folder / "test.jsonl")] == ["only"]
+    assert read_records(run_folder / "train.jsonl") == []
 
 
 def test_the_command_prints_the_run_folder_or_the_mistake(
