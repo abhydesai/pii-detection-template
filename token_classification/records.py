@@ -49,8 +49,10 @@ def check_spans(
     previous: Span | None = None
     for span in sorted(spans, key=lambda span: (span.start, span.end)):
         where = f"the span {span.start} to {span.end}"
-        if not 0 <= span.start < span.end <= len(text):
-            problem = f"{where} is empty or outside the text of {len(text)} characters"
+        if span.start >= span.end:
+            raise InvalidRecord(record_id, f"{where} is empty")
+        if span.start < 0 or span.end > len(text):
+            problem = f"{where} is outside the text of {len(text)} characters"
             raise InvalidRecord(record_id, problem)
         if span.label not in classes:
             problem = f"{where} has the label {span.label!r}, which is not a class"

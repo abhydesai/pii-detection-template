@@ -102,3 +102,10 @@ def test_a_line_that_is_not_a_record_is_refused_with_its_number(
     with pytest.raises(InvalidFile, match=problem) as refused:
         read_records(path)
     assert f"{path}, line 2" in str(refused.value)
+
+
+def test_a_file_in_another_encoding_is_refused_with_the_line(tmp_path: Path) -> None:
+    path = tmp_path / "records.jsonl"
+    path.write_bytes('{"id": "a", "text": "Ren\u00e9"}\n'.encode("cp1252"))
+    with pytest.raises(InvalidFile, match="line 1"):
+        read_records(path)

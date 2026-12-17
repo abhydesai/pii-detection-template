@@ -49,21 +49,21 @@ def _write_lines(path: Path, lines: Iterable[Mapping[str, Any]]) -> None:
             file.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
-def _lines(path: Path) -> Iterator[tuple[int, str]]:
+def _lines(path: Path) -> Iterator[tuple[int, bytes]]:
     """Yield each line with its number. Only a line feed ends a line."""
-    with path.open(encoding="utf-8", newline="\n") as file:
+    with path.open("rb") as file:
         yield from enumerate(file, start=1)
 
 
-def _parse[T](path: Path, number: int, line: str, read: Callable[[Any], T]) -> T:
+def _parse[T](path: Path, number: int, line: bytes, read: Callable[[Any], T]) -> T:
     """Read one line, naming the file and the line when it cannot be read.
 
     This covers the ways a file written by hand or by another tool usually goes wrong:
-    a line that is not JSON, a missing or unknown key, and a value of the wrong type. It
+    a line that is not UTF-8 or not JSON, a missing or unknown key, and a value of the wrong type. It
     does not try to cover every possible input.
     """
     try:
-        return read(json.loads(line))
+        return read(json.loads(line.decode("utf-8")))
     except (TypeError, ValueError) as error:
         raise InvalidFile(f"{path}, line {number}: {error}") from error
 
