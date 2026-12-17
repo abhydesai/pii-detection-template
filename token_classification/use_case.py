@@ -177,6 +177,8 @@ def _check(use_case: UseCase) -> None:
 def _check_classes(classes: tuple[str, ...]) -> None:
     if not classes or len(set(classes)) < len(classes):
         raise InvalidSettings("classes must hold at least one class, and each one once")
+    if not all(name.strip() for name in classes):
+        raise InvalidSettings("a class must have a name")
     if DROP in classes:
         raise InvalidSettings(f"a class cannot be named {DROP!r}")
 

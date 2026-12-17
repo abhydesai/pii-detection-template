@@ -33,7 +33,8 @@ def scores_to_spans(
     """Return the spans of the text's highest-scoring tags, in order and apart.
 
     `scores` has a row per token and a column per tag, before the softmax. A span's score
-    is the mean over its tokens of the probability of its class, `B-` and `I-` together.
+    is the mean over its tokens of the probability of its class, `B-` and `I-` together. A
+    token whose characters an earlier span holds is left out of the mean.
     """
     if not offsets:
         return []
