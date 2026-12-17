@@ -19,7 +19,7 @@ from token_classification.record_files import (
     read_records,
     write_records,
 )
-from token_classification.records import Record, Span
+from token_classification.records import InvalidRecord, Record, Span
 from token_classification.trial import TrialFailed, try_fit
 from token_classification.use_case import InvalidSettings
 
@@ -114,6 +114,36 @@ def test_a_trial_whose_loss_does_not_fall_fails_and_leaves_no_result(
     with pytest.raises(TrialFailed, match=problem):
         try_fit(toy, prepare(toy))
     assert not list((toy / "runs" / "trial").glob("*/trial.json"))
+
+
+def test_an_unlabelled_training_record_is_refused(toy: Path) -> None:
+    prepare_run = prepare(toy)
+    write_records(prepare_run / "train.jsonl", [Record("new", "Ann left.")])
+    with pytest.raises(InvalidRecord, match="'new'.*unlabelled"):
+        fit(toy, prepare_run)
+
+
+def test_a_scorer_finds_the_files_a_reader_kept_in_a_trial_too(toy: Path) -> None:
+    (toy / "scorer.py").write_text(
+        "from token_classification.scoring import exact_match\n"
+        "def score(records, predictions, use_case, records_folder):\n"
+        "    assert (records_folder / 'kept.jsonl').read_text() == 'kept'\n"
+        "    return exact_match.score(records, predictions, use_case, records_folder)\n",
+        "utf-8",
+    )
+    settings = (toy / "settings.yaml").read_text("utf-8")
+    own_scorer = settings.replace(
+        "token_classification/scoring/exact_match.py", "scorer.py"
+    )
+    (toy / "settings.yaml").write_text(own_scorer, "utf-8")
+    prepare_run = prepare(toy)
+    (prepare_run / "kept.jsonl").write_text("kept", "utf-8")
+
+    run_folder = try_fit(toy, prepare_run)
+
+    assert (run_folder / "trial.json").is_file()
+    run = json.loads((run_folder / "run.json").read_text("utf-8"))
+    assert run["command"] == "trial"
 
 
 def test_the_command_fits_and_with_trial_tries_the_fit(

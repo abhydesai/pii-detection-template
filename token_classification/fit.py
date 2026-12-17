@@ -5,7 +5,7 @@ from pathlib import Path
 
 from token_classification.predictor import Fit
 from token_classification.record_files import read_records
-from token_classification.records import Record, check_records
+from token_classification.records import InvalidRecord, Record, check_records
 from token_classification.run_folder import create_run_folder, find_run_folders
 from token_classification.use_case import (
     InvalidSettings,
@@ -40,9 +40,16 @@ def load_fit(use_case: UseCase, use_case_folder: Path) -> Fit:
 
 
 def read_part(prepare_run: Path, part: str, use_case: UseCase) -> Sequence[Record]:
-    """Return the checked records of one part of a prepare run."""
+    """Return the records of one part of a prepare run, refusing an unlabelled one.
+
+    This covers a folder without the file and records that break the contract, the usual
+    mistakes. It does not try to cover every possible file.
+    """
     records = read_records(prepare_run / f"{part}.jsonl")
     check_records(records, use_case.classes, use_case.has_question)
+    for record in records:
+        if record.spans is None:
+            raise InvalidRecord(record.id, "it is unlabelled, and a fit needs labels")
     return records
 
 

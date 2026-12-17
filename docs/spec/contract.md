@@ -64,7 +64,7 @@ class Fit(Protocol):  # of a predictor that is trained before it is loaded
     ) -> Sequence[float]:
         """Train on the records and write everything a load needs into the folder.
 
-        Returns the training loss of each epoch, or nothing for a fit that has none.
+        Returns the training loss of each epoch, or an empty list for a fit without one.
         """
 ```
 
@@ -119,13 +119,13 @@ trial described in [training-runs.md](training-runs.md). `predict` takes
 |---|---|---|
 | `prepare` | The use case's datasets, through its readers | `train.jsonl`, `development.jsonl`, `test.jsonl`, and any file a reader keeps beside them |
 | `fit` | `train.jsonl` and `development.jsonl` of a prepare run | `predictor/`, the folder the predictor loads from |
-| `fit --trial` | The same | The records it took, `predictor/`, and `trial.json` when the trial passed |
+| `fit --trial` | The same | The records it took, the files a reader kept, `predictor/`, and `trial.json` when the trial passed |
 | `predict` | A file of records and, for a fitted predictor, a fit run | `predictions.jsonl` |
 | `evaluate` | A file of labelled records and a `predictions.jsonl` | `metrics.json` and `errors.jsonl` |
 
 - `evaluate` refuses predictions whose ids are missing, extra or repeated against the
   records. A record with no prediction is an error, never an empty prediction.
-- `evaluate` refuses a record that is unlabelled.
+- `evaluate` and `fit` refuse a record that is unlabelled.
 
 ## The run folder
 

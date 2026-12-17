@@ -29,7 +29,7 @@ class Fit(Protocol):
     ) -> Sequence[float]:
         """Train on the records and write everything a load needs into the folder.
 
-        Returns the training loss of each epoch, or nothing for a fit that has none.
+        Returns the training loss of each epoch, or an empty list for a fit without one.
         """
         ...
 

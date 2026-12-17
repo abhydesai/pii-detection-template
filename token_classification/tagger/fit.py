@@ -180,6 +180,7 @@ def _training_arguments(settings: TaggerSettings, checkpoints: str) -> TrainingA
         eval_strategy="epoch",
         save_strategy="epoch",
         logging_strategy="epoch",
+        logging_nan_inf_filter=False,  # else a loss that is no number is logged as 0
         load_best_model_at_end=True,
         metric_for_best_model="f1",
         save_total_limit=1,
