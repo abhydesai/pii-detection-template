@@ -70,7 +70,7 @@ data files not counted.
 **Stage 3: the tagger**
 
 - [x] 3.1 Spans to tags, the question pair, and the windows, with no model.
-- [ ] 3.2 Joining the windows' scores, tags to spans, and the span score, on made-up
+- [x] 3.2 Joining the windows' scores, tags to spans, and the span score, on made-up
       scores.
 - [ ] 3.3 Fit and load on a tiny model, the Fit command and `--trial`.
 - [ ] 3.4 Thresholds on the development records.
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0, 1 and 2 and step 3.1 are done. Start at step 3.2.
+Stages 0, 1 and 2 and steps 3.1 and 3.2 are done. Start at step 3.3.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each
