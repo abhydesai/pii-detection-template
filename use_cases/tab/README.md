@@ -26,6 +26,20 @@ The test is on the F1 because the paper trains for recall: a token to mask that 
 costs ten times as much in its loss as one masked without need. The tagger here has no such
 weight, so it is expected to have a lower recall and a higher precision.
 
+The paper gives no test scores for a model trained without the weight. It does give both on
+the development set, in table 7, again with the F1 worked out here:
+
+| The paper's Longformer on the development set | Token recall | Token precision | Token F1 |
+|---|---|---|---|
+| With the weight, as in the target | **0.935** | 0.795 | 0.859 |
+| Without it, as here | 0.860 | **0.925** | **0.891** |
+
+<sub>Bold marks the better of the two numbers.</sub>
+
+Without the weight the F1 is higher, 0.891 against 0.859. The target is therefore easier to
+reach for this tagger than for the paper's model, and the development scores of the run are
+to be read beside the second row.
+
 What the paper says of its training, and what `settings.yaml` has:
 
 | | Paper | Here |
@@ -50,6 +64,9 @@ the two general scorers' results under `exact_match` and `character_level`.
 | `token_precision` | The share of the masked words that the annotator masked too |
 | `token_f1` | The harmonic mean of the token recall and the token precision |
 
+- The two recalls at the top count every annotation of a person, place or other entity of
+  which at least one annotation is to be masked, as the benchmark's code does.
+- `metrics.json` has a 95% interval for each measure except the token F1.
 - Where several people annotated a document, the scores are totals over them, as in the
   paper.
 - Punctuation and words that say little, such as "the" and "of", may stay readable inside

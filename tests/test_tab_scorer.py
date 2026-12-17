@@ -89,6 +89,8 @@ def test_an_entity_with_some_mentions_to_mask_is_counted_as_the_benchmark_does()
         ("case no. 12/7", "no. 12/7", ["12", "7"], True),
         ("by A. Lee", "A. Lee", ["Lee"], False),  # an initial is not the article
         ("by S. Lee", "S. Lee", ["Lee"], False),
+        ("by V. Lee", "V. Lee", ["Lee"], False),
+        ("Lee v. Norway", "Lee v. Norway", ["Lee", "Norway"], True),
     ],
 )
 def test_signs_and_words_that_say_little_may_stay_readable(
@@ -127,6 +129,21 @@ def test_the_scores_are_totals_over_the_annotators(tmp_path: Path) -> None:
         score([Record("other", TEXT, spans=())], {"other": []}, use_case, tmp_path)
     with pytest.raises(InvalidFile, match="is not there"):
         score(records, predictions, use_case, tmp_path / "elsewhere")
+
+
+def test_a_measure_has_an_interval_and_the_f1_has_none(tmp_path: Path) -> None:
+    names = [str(number) for number in range(20)]
+    mentions = [mention("Oslo", "QUASI", "oslo")]
+    lines = [{"id": name, "mentions": mentions} for name in names]
+    write_lines(tmp_path / "annotations.jsonl", lines)
+    records = [Record(name, TEXT, spans=()) for name in names]
+    predictions = {name: masks("Oslo") if int(name) % 2 else [] for name in names}
+    found = score(records, predictions, load_use_case(USE_CASE), tmp_path).to_json()
+    low, high = found["benchmark"]["quasi_entity_recall"]["interval"]
+    assert low < 0.5 < high
+    assert found["benchmark"]["token_precision"]["interval"] == (1, 1)
+    assert found["benchmark"]["direct_entity_recall"]["interval"] is None
+    assert "interval" not in found["benchmark"]["token_f1"]
 
 
 def test_prepare_and_evaluate_run_with_the_settings_of_the_use_case(

@@ -147,7 +147,9 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
 - **The target** is in the table below and in the use case's `README.md`, written before
   the paid run. The F1 is worked out from the recall of 0.919 and the precision of 0.836
   in the paper's row for its fine-tuned baseline on the test set. It is the F1 because the
-  paper weights its training towards recall and this tagger does not.
+  paper weights its training towards recall and this tagger does not. The paper's own
+  scores on the development set are higher in F1 without the weight, so the target is
+  easier for this tagger. The use case's `README.md` has those scores beside the target.
 
 | Target | Source | Seeds | Margin | Lowest passing mean |
 |---|---|---|---|---|

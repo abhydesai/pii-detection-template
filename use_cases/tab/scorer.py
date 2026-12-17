@@ -25,13 +25,14 @@ MEASURES = (
 
 # What may stay readable in an annotation that is masked: these characters, and words
 # that say little. The benchmark finds the words by part of speech with a language model.
-# This list has the ones that model finds in the annotations, so no model is needed. A
-# capital A is not among them, since it is mostly an initial.
+# This list has the ones that model finds most often in the annotations, so no model is
+# needed. It goes by spelling alone, so single words can differ from the benchmark's, and
+# it does not try to cover every one. A capital A or V is mostly an initial and is left out.
 _FREE_CHARACTERS = frozenset(" ,.-;:/&()[]–'\" ’“”")
 _FREE_WORDS = re.compile(
-    r"\b(?:a|(?i:mr|mrs|ms|no|nr|about|of|and|or|but|nor|the|an|this|these|any|every|each"
+    r"\b(?:a|v|(?i:mr|mrs|ms|no|nr|about|of|and|or|but|nor|the|an|this|these|any|every|each"
     r"|some|to|in|for|between|on|by|with|as|from|at|than|per|over|until|under|through"
-    r"|into|during|against|before|within|towards|like|out|up|not|v))\b|(?<=['’])s\b"
+    r"|into|during|against|before|within|towards|like|out|up|not))\b|(?<=['’])s\b"
 )
 
 
@@ -49,7 +50,7 @@ class TabMetrics:
         measures: dict[str, Any] = {
             name: {
                 "value": values[name],
-                "interval": self.intervals.get(("classes", name, _kind(name))),
+                "interval": self.intervals["classes", name, _kind(name)],
             }
             for name in self.measures
         }
