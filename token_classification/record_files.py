@@ -9,7 +9,7 @@ from token_classification.records import Record, Span
 
 _RECORD_KEYS = {"id", "text", "question", "spans", "group"}
 _PREDICTION_KEYS = {"id", "spans"}
-_SPAN_KEYS = {"start", "end", "label", "score"}
+_SPAN_KEYS = {"start", "end", "label"}
 
 
 class InvalidFile(ValueError):
@@ -46,7 +46,7 @@ def _write_lines(path: Path, lines: Iterable[Mapping[str, Any]]) -> None:
     # The newline is set so that a file has the same bytes on every system.
     with path.open("w", encoding="utf-8", newline="\n") as file:
         for line in lines:
-            file.write(json.dumps(line, ensure_ascii=False) + "\n")
+            file.write(json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n")
 
 
 def _lines(path: Path) -> Iterator[tuple[int, bytes]]:
@@ -63,9 +63,14 @@ def _parse[T](path: Path, number: int, line: bytes, read: Callable[[Any], T]) ->
     does not try to cover every possible input.
     """
     try:
-        return read(json.loads(line.decode("utf-8")))
+        return read(json.loads(line.decode("utf-8"), parse_constant=_refuse_constant))
     except (TypeError, ValueError) as error:
         raise InvalidFile(f"{path}, line {number}: {error}") from error
+
+
+def _refuse_constant(name: str) -> None:
+    # Python reads and writes these, but they are not JSON.
+    raise ValueError(f"{name} is not a number a file can hold")
 
 
 def _record(line: Any) -> Record:
@@ -74,22 +79,22 @@ def _record(line: Any) -> Record:
         id=_typed(line, "id", str),
         text=_typed(line, "text", str),
         question=_typed(line, "question", str) if "question" in line else None,
-        spans=_spans(line) if "spans" in line else None,
+        spans=_spans(line, _SPAN_KEYS) if "spans" in line else None,
         group=_typed(line, "group", str) if "group" in line else None,
     )
 
 
 def _prediction(line: Any) -> tuple[str, tuple[Span, ...]]:
     _check_keys(line, required=_PREDICTION_KEYS, allowed=_PREDICTION_KEYS)
-    return _typed(line, "id", str), _spans(line)
+    return _typed(line, "id", str), _spans(line, _SPAN_KEYS | {"score"})
 
 
-def _spans(line: dict[str, Any]) -> tuple[Span, ...]:
-    return tuple(_span(span) for span in _typed(line, "spans", list))
+def _spans(line: dict[str, Any], allowed: set[str]) -> tuple[Span, ...]:
+    return tuple(_span(span, allowed) for span in _typed(line, "spans", list))
 
 
-def _span(span: Any) -> Span:
-    _check_keys(span, required={"start", "end", "label"}, allowed=_SPAN_KEYS)
+def _span(span: Any, allowed: set[str]) -> Span:
+    _check_keys(span, required=_SPAN_KEYS, allowed=allowed)
     return Span(
         start=_typed(span, "start", int),
         end=_typed(span, "end", int),

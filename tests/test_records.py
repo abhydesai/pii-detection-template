@@ -36,6 +36,7 @@ def test_a_labelled_an_empty_and_an_unlabelled_record_are_accepted() -> None:
         ((ANN, Span(2, 9, "PLACE")), "overlaps"),
         ((Span(2, 9, "PLACE"), ANN), "overlaps"),
         ((ANN, ANN), "overlaps"),
+        ((Span(0, 3, "PERSON", 0.9),), "has a score"),
     ],
 )
 def test_a_span_that_breaks_a_rule_is_refused_with_the_records_id(

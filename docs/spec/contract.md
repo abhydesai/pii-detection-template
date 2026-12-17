@@ -30,7 +30,8 @@ Rules, each with a test:
    scorer.
 2. **A span** has `0 <= start < end <= len(text)`, and its label is one of the use case's
    classes.
-3. **Spans of one record do not overlap.** Two spans may touch.
+3. **Spans of one record do not overlap.** Two spans may touch. A record's own spans have
+   no score.
 4. **Labelled or not.** `spans` of `None` means the record is unlabelled. An empty tuple
    means it is labelled and has no spans. The two are never treated alike.
 5. **The question** is set per use case. When the use case's settings say records have a

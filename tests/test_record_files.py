@@ -1,5 +1,6 @@
 """Records and predictions come back from their files as they were written."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -63,7 +64,7 @@ def test_every_field_and_the_lack_of_one_survive_a_write_and_a_read(
 
     assert read_records(tmp_path / "records.jsonl") == records
     unlabelled, *_ = (tmp_path / "records.jsonl").read_text("utf-8").splitlines()
-    assert unlabelled == '{"id": "unlabelled", "text": "Ann."}'
+    assert json.loads(unlabelled) == {"id": "unlabelled", "text": "Ann."}
 
 
 def test_predictions_keep_their_scores_order_and_repeated_ids(tmp_path: Path) -> None:
@@ -92,6 +93,11 @@ def test_predictions_keep_their_scores_order_and_repeated_ids(tmp_path: Path) ->
             '{"id": "a", "text": "Ann", "spans": [{"start": 0.0, "end": 3, "label": "N"}]}',
             "start has the wrong type",
         ),
+        (
+            '{"id": "a", "text": "Ann", "spans": '
+            + '[{"start": 0, "end": 3, "label": "N", "score": 0.9}]}',
+            "unknown key score",
+        ),
     ],
 )
 def test_a_line_that_is_not_a_record_is_refused_with_its_number(
@@ -109,3 +115,32 @@ def test_a_file_in_another_encoding_is_refused_with_the_line(tmp_path: Path) -> 
     path.write_bytes('{"id": "a", "text": "Ren\u00e9"}\n'.encode("cp1252"))
     with pytest.raises(InvalidFile, match="line 1"):
         read_records(path)
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ('{"id": "a"}', "missing spans"),
+        ('{"id": "a", "spans": [], "text": "Ann."}', "unknown key text"),
+        ('{"id": "a", "spans": {}}', "spans has the wrong type"),
+        (
+            '{"id": "a", "spans": '
+            + '[{"start": 0, "end": 3, "label": "N", "score": NaN}]}',
+            "NaN is not a number",
+        ),
+    ],
+)
+def test_a_line_that_is_not_a_prediction_is_refused_with_its_number(
+    line: str, problem: str, tmp_path: Path
+) -> None:
+    path = tmp_path / "predictions.jsonl"
+    path.write_text('{"id": "first", "spans": []}\n' + line + "\n", "utf-8")
+    with pytest.raises(InvalidFile, match=problem) as refused:
+        read_predictions(path)
+    assert f"{path}, line 2" in str(refused.value)
+
+
+def test_a_score_that_is_not_a_number_is_not_written(tmp_path: Path) -> None:
+    spans = (Span(0, 3, "NAME", float("nan")),)
+    with pytest.raises(ValueError, match="JSON"):
+        write_predictions(tmp_path / "predictions.jsonl", [("a", spans)])

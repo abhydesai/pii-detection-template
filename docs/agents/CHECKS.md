@@ -33,9 +33,9 @@ up the equivalent checks and confirm the tools with the user.
 - `.gitleaks.toml` holds gitleaks' default rules and a rule that flags a path inside a
   person's home folder, on macOS, Linux and Windows, because such a path names a person
   and their machine. The hook and CI read it when they scan commits.
-- `.gitleaks-folder.toml` adds one exception to it, for the local `.env`, which git
-  ignores. Only `npm run secrets`, which scans the working folder, reads it, so a `.env`
-  that is committed is reported.
+- `.gitleaks-folder.toml` adds exceptions to it for what git ignores: the local `.env`,
+  and home folder paths in the folders tools write. Only `npm run secrets`, which scans
+  the working folder, reads it, so any of these is reported if it is committed.
 
 ## Hooks
 
