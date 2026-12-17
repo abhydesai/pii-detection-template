@@ -47,6 +47,10 @@ scorer: token_classification/scoring/exact_match.py:score
 evaluation:                # may be left out; these are the defaults
   resamples: 1000          # for the intervals; at least 100
   characters_around: 30    # in errors.jsonl; 0 leaves the text out
+
+remote:                    # only for a fit on a rented GPU; see training-runs.md
+  card: "..."
+  hours: 3
 ```
 
 - **`classes`** are the labels a span can have. Each has a name that is not empty, is given

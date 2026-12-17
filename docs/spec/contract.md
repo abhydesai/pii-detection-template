@@ -127,6 +127,9 @@ trial described in [training-runs.md](training-runs.md). `predict` takes
 - `evaluate` refuses predictions whose ids are missing, extra or repeated against the
   records. A record with no prediction is an error, never an empty prediction.
 - `evaluate` and `fit` refuse a record that is unlabelled.
+- `fit` takes `--seed`, which replaces the `seed` of the predictor's settings.
+- The fit on a rented GPU is a command of its own and also writes a run folder, which
+  [training-runs.md](training-runs.md) describes.
 - The tagger's export and its timing are commands of their own. Each also writes a run
   folder, which [tagger.md](tagger.md) describes.
 
@@ -136,9 +139,9 @@ Every command writes `runs/<command>/<date>-<time>-<name>/` under the use case f
 `trial` as the command of a trial. The folder holds:
 
 - `settings.yaml`: the use case's settings as the command read them.
-- `run.json`: the command, its arguments, the git commit, the seed (the `seed` in the
-  settings of the predictor that is fitted, `null` when the run has none), the versions
-  of the installed packages, and the run folders it read from.
+- `run.json`: the command, its arguments, the git commit, the seed (Fit's `--seed`, or
+  else the `seed` in the settings of the predictor that is fitted, `null` when the run has
+  none), the versions of the installed packages, and the run folders it read from.
 - The command's results, as in the table above.
 
 The seed of a split by group is the dataset's, in `settings.yaml`. A command that fails

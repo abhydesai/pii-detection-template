@@ -11,6 +11,7 @@ from token_classification.fit import fit
 from token_classification.predict import predict
 from token_classification.prepare import prepare
 from token_classification.trial import try_fit
+from token_classification.use_case import InvalidSettings
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -38,6 +39,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         action="store_true",
         help="fit on a few records, then predict and evaluate on them",
     )
+    command.add_argument(
+        "--seed", type=int, help="the seed, in place of the one in the settings"
+    )
     command = add("predict", predict, "Write a predictor's spans for a file of records.")
     _add_file(command, "records")
     command.add_argument(
@@ -56,8 +60,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     return run_and_print(run, given)
 
 
-def _fit(use_case_folder: Path, prepare_run: Path, trial: bool) -> Path:
-    return (try_fit if trial else fit)(use_case_folder, prepare_run)
+def _fit(use_case_folder: Path, prepare_run: Path, trial: bool, seed: int | None) -> Path:
+    if not trial:
+        return fit(use_case_folder, prepare_run, seed)
+    if seed is not None:
+        raise InvalidSettings("a trial takes the seed of the settings, so no --seed")
+    return try_fit(use_case_folder, prepare_run)
 
 
 def _add_file(command: argparse.ArgumentParser, name: str) -> None:

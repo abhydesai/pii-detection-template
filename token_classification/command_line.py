@@ -8,6 +8,7 @@ from typing import Any
 from token_classification.download import DownloadFailed
 from token_classification.record_files import InvalidFile
 from token_classification.records import InvalidPredictions, InvalidRecord
+from token_classification.remote.provider import RemoteFailed
 from token_classification.use_case import InvalidSettings
 
 
@@ -25,6 +26,7 @@ _MISTAKES = (
     InvalidFile,
     InvalidPredictions,
     DownloadFailed,
+    RemoteFailed,
     FileNotFoundError,
     IsADirectoryError,
     NotADirectoryError,
