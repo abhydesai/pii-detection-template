@@ -96,6 +96,7 @@ applies them. A class with no label span in the development records gets no thre
 - Fit writes into the predictor's folder the model, the tokenizer and `tagger.json`, which
   holds the classes, the settings, the thresholds, the loss and the development F1 of each
   epoch, and the share of the training spans the tags cannot give back.
+- A fit whose loss is no finite number in an epoch fails and writes no predictor.
 - A load uses the settings the fit wrote, and refuses a use case with other classes.
 - The same seed gives the same model on the same machine when it trains on a CPU. On a GPU
   two runs of one seed can differ slightly.

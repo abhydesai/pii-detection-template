@@ -103,7 +103,8 @@ def test_a_trial_fits_the_tagger_on_a_few_records_and_scores_them(toy: Path) -> 
     ("losses", "problem"),
     [
         ([1.0, 0.5, 1.0], "did not fall: 1 in the first epoch and 1 in the last"),
-        ([1.0, float("nan")], "did not fall"),
+        ([2.0, float("nan"), 1.0], "no finite number"),
+        ([float("inf"), 1.0], "no finite number"),
         ([1.0], "at least two"),
     ],
 )
@@ -138,10 +139,13 @@ def test_a_scorer_finds_the_files_a_reader_kept_in_a_trial_too(toy: Path) -> Non
     (toy / "settings.yaml").write_text(own_scorer, "utf-8")
     prepare_run = prepare(toy)
     (prepare_run / "kept.jsonl").write_text("kept", "utf-8")
+    (prepare_run / "words").mkdir()
+    (prepare_run / "words" / "train.jsonl").write_text("kept", "utf-8")
 
     run_folder = try_fit(toy, prepare_run)
 
     assert (run_folder / "trial.json").is_file()
+    assert (run_folder / "words" / "train.jsonl").read_text("utf-8") == "kept"
     run = json.loads((run_folder / "run.json").read_text("utf-8"))
     assert run["command"] == "trial"
 
