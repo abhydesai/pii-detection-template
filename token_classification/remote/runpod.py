@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from token_classification.remote.provider import RemoteFailed
+from token_classification.remote.stop_signals import stop_signals_ignored
 from token_classification.use_case import RemoteSettings
 
 _API = "https://api.runpod.io/v2"
@@ -21,9 +22,9 @@ _CUDA = "13.0"  # the host's lowest, for the CUDA 13 that `torch` in `uv.lock` b
 _DISK_GB = 60
 _FOLDER = "/work"  # on the pod, where commands run
 _TIMEOUT_SECONDS = 60  # for one answer of the API
-_POLL_SECONDS = 5
-_POLLS = 240  # a pod that cannot be reached after that is given up
-_TRIES_TO_END = 5
+_PAUSE_SECONDS = 5  # between two tries, or two looks at a pod that starts
+_TRIES = 5
+_LONGEST_START_SECONDS = 20 * 60  # a pod that cannot be reached by then is ended
 
 # The time limit does not wait for the setup, so a setup that hangs does not outlast it.
 _START = f"""(
@@ -63,11 +64,16 @@ class RunPod:
             # The pod is deleted when its start command ends, not stopped or restarted.
             "restarts": {"policy": "NEVER", "terminateOnExit": True},
         }
+        print(f"creating the pod {name}", file=sys.stderr)  # to find it by hand
+        pod = None
         try:
             pod = self._call("POST", "/pods", body)["id"]
             self._wait(pod)
-        except BaseException:
-            self._end_named(name)
+        except BaseException as error:
+            with stop_signals_ignored():
+                # A refusal means no pod. Without an answer, there may be one.
+                if pod is not None or not _is_refusal(error):
+                    self._clean_up(name, pod)
             raise
         return pod
 
@@ -92,38 +98,43 @@ class RunPod:
 
     def end(self, pod: str) -> None:
         """Delete the pod. One that is already gone is not an error."""
-        for attempt in range(1, _TRIES_TO_END + 1):
-            try:
-                self._call("DELETE", f"/pods/{pod}")
-                return
-            except RemoteFailed as error:
-                if getattr(error.__cause__, "code", None) == 404:
-                    return
-                if attempt == _TRIES_TO_END:
-                    raise RemoteFailed(
-                        f"the pod {pod} may still run, so end it at RunPod: {error}"
-                    ) from error
-                time.sleep(_POLL_SECONDS)
+        try:
+            self._insist("DELETE", f"/pods/{pod}")
+        except RemoteFailed as error:
+            if _status_code(error) != 404:
+                raise RemoteFailed(
+                    f"the pod {pod} may still run, so end it at RunPod: {error}"
+                ) from error
 
-    def _end_named(self, name: str) -> None:
+    def _clean_up(self, name: str, pod: str | None) -> None:
         """End the pod of a creation that failed, whose id may never have arrived.
 
         When that fails too, this says so and leaves the first error to be raised.
         """
         try:
-            for pod in self._call("GET", "/pods")["pods"]:
-                if pod["name"] == name:
-                    self.end(pod["id"])
+            if pod is None:
+                pod = self._find(name)
+            self.end(pod)
         except RemoteFailed as error:
             print(
                 f"a pod named {name} may still run, so end it at RunPod: {error}",
                 file=sys.stderr,
             )
 
+    def _find(self, name: str) -> str:
+        """Return the id of the pod, looking again for one that is not listed yet."""
+        for _ in range(_TRIES):
+            for pod in self._insist("GET", "/pods")["pods"]:
+                if pod["name"] == name:
+                    return pod["id"]
+            time.sleep(_PAUSE_SECONDS)
+        raise RemoteFailed("no pod of that name is listed yet")
+
     def _wait(self, pod: str) -> None:
         """Wait until the pod answers on ssh, and keep its address."""
-        for _ in range(_POLLS):
-            found = self._call("GET", f"/pods/{pod}")
+        give_up = time.monotonic() + _LONGEST_START_SECONDS
+        while time.monotonic() < give_up:
+            found = self._insist("GET", f"/pods/{pod}")
             if found["status"] in ("EXITED", "ERROR", "TERMINATED"):
                 raise RemoteFailed(f"the pod {pod} did not start: {found['status']}")
             direct = found["ssh"]["direct"]
@@ -131,7 +142,7 @@ class RunPod:
                 self._addresses[pod] = (direct["host"], direct["port"])
                 if self._answers(pod):
                     return
-            time.sleep(_POLL_SECONDS)
+            time.sleep(_PAUSE_SECONDS)
         raise RemoteFailed(f"the pod {pod} could not be reached in time")
 
     def _answers(self, pod: str) -> bool:
@@ -170,6 +181,17 @@ class RunPod:
             raise RemoteFailed(f"{what}: {arguments[-1]}")
         return done.stdout
 
+    def _insist(self, method: str, path: str) -> Any:
+        """Return the API's answer, asking again after a fault that may pass."""
+        for _ in range(_TRIES - 1):
+            try:
+                return self._call(method, path)
+            except RemoteFailed as error:
+                if _is_refusal(error):
+                    raise
+                time.sleep(_PAUSE_SECONDS)
+        return self._call(method, path)
+
     def _call(self, method: str, path: str, body: Any = None) -> Any:
         """Return the API's answer. The key is in a header, and in no message."""
         request = urllib.request.Request(
@@ -192,3 +214,14 @@ class RunPod:
             raise RemoteFailed(
                 f"RunPod did not answer {method} {path}: {error}"
             ) from error
+
+
+def _status_code(error: BaseException) -> int | None:
+    """Return the HTTP status of an answer that was an error, if there was an answer."""
+    return getattr(error.__cause__, "code", None)
+
+
+def _is_refusal(error: BaseException) -> bool:
+    """Tell an error that asking again does not change. 429 asks to wait."""
+    code = _status_code(error)
+    return code is not None and 400 <= code < 500 and code != 429

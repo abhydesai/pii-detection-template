@@ -17,6 +17,7 @@ from token_classification.prepare import prepare
 from token_classification.record_files import write_records
 from token_classification.records import InvalidRecord, Record
 from token_classification.remote.provider import RemoteFailed
+from token_classification.remote.stop_signals import exit_on_stop_signals
 from token_classification.remote_fit import fit_remotely
 from token_classification.trial import try_fit
 from token_classification.use_case import REPO_ROOT, InvalidSettings
@@ -115,7 +116,8 @@ def test_the_pod_is_ended_after_an_interrupt(
 @pytest.fixture
 def signals() -> Iterator[None]:
     """Put back what the command does on a signal."""
-    before = {number: signal.getsignal(number) for number in (15, 1)}
+    stops = (signal.SIGTERM, signal.SIGHUP)
+    before = {number: signal.getsignal(number) for number in stops}
     yield
     for number, handler in before.items():
         signal.signal(number, handler)
@@ -136,6 +138,33 @@ def test_the_command_ends_the_pod_when_it_is_told_to_stop(
     with pytest.raises(SystemExit):
         remote_fit.main(["--use-case", str(use_case), "--seeds", "1,2"])
     assert provider.ended == ["pod-small"]
+
+
+def test_a_second_interrupt_does_not_stop_the_end_of_the_pod(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    end = provider.end
+
+    def interrupt(*_: object) -> None:
+        os.kill(os.getpid(), signal.SIGINT)
+
+    def end_while_interrupted(pod: str) -> None:
+        interrupt()
+        end(pod)
+
+    monkeypatch.setattr(provider, "run", interrupt)
+    monkeypatch.setattr(provider, "end", end_while_interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
+def test_a_closed_terminal_does_not_stop_a_run_under_nohup(signals: None) -> None:
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    exit_on_stop_signals()
+    assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    assert signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL
 
 
 @pytest.mark.parametrize("key", ["", "secret\nkey"])

@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import shlex
-import signal
 import statistics
 import subprocess
 import sys
@@ -20,6 +19,10 @@ from token_classification.command_line import run_and_print
 from token_classification.fit import read_part
 from token_classification.remote.provider import Provider, RemoteFailed
 from token_classification.remote.runpod import RunPod
+from token_classification.remote.stop_signals import (
+    exit_on_stop_signals,
+    stop_signals_ignored,
+)
 from token_classification.run_folder import create_run_folder, git_commit
 from token_classification.use_case import REPO_ROOT, InvalidSettings, load_use_case
 
@@ -51,14 +54,16 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
         [trial, prepare_run],
     )
     pod = provider.create(use_case.remote)
-    print(f"the pod is {pod}", file=sys.stderr)  # to end it by hand if all else fails
     try:
+        print(f"the pod is {pod}", file=sys.stderr)  # to end it by hand if all else fails
         _copy_inputs(provider, pod, prepare_run)
         for seed in seeds:
             _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
             _write_table(run_folder, seeds)
     finally:
-        provider.end(pod)
+        print(f"ending the pod {pod}", file=sys.stderr)
+        with stop_signals_ignored():
+            provider.end(pod)
     return run_folder
 
 
@@ -236,7 +241,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 
 def _read_seeds(text: str) -> list[int]:
-    return [int(seed) for seed in text.split(",")]
+    """Return the seeds of `1,2,3`. What else is wrong with them is refused later."""
+    try:
+        return [int(seed) for seed in text.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not seeds, as in 1,2,3") from None
 
 
 def _fit_at_runpod(use_case_folder: Path, seeds: Sequence[int]) -> Path:
@@ -244,16 +253,8 @@ def _fit_at_runpod(use_case_folder: Path, seeds: Sequence[int]) -> Path:
     # A key that a header cannot hold would be shown by the error about the header.
     if not key or not key.isascii() or not key.isprintable():
         raise InvalidSettings("RUNPOD_API_KEY is not set in the environment, or no key")
-    for number in (signal.SIGTERM, signal.SIGHUP):  # SIGHUP: the terminal was closed
-        signal.signal(number, _exit)
+    exit_on_stop_signals()
     return fit_remotely(use_case_folder, seeds, RunPod(key))
-
-
-def _exit(number: int, _: object) -> None:
-    """Exit in the normal way, so the pod is ended, and let no second signal stop that."""
-    for other in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(other, signal.SIG_IGN)
-    sys.exit(128 + number)
 
 
 if __name__ == "__main__":

@@ -45,6 +45,7 @@ class MadeUpApi:
         self.status = "RUNNING"
         self.fail: dict[str, list[Exception]] = {}  # by method, for its next requests
         self.lose_the_answer = False
+        self.hidden_in = 0  # lists that do not show the pods yet
 
     def open(self, request: urllib.request.Request, timeout: float) -> io.BytesIO:
         self.requests.append(request)
@@ -59,6 +60,9 @@ class MadeUpApi:
                 raise TimeoutError("timed out")
             return io.BytesIO(json.dumps(pod).encode())
         pod_id = request.full_url.removeprefix("https://api.runpod.io/v2/pods")
+        if method == "GET" and not pod_id and self.hidden_in:
+            self.hidden_in -= 1
+            return io.BytesIO(b'{"pods": []}')
         if method == "GET" and not pod_id:
             return io.BytesIO(json.dumps({"pods": list(self.pods.values())}).encode())
         if (pod_id := pod_id.removeprefix("/")) not in self.pods:
@@ -81,7 +85,10 @@ def http_error(code: int) -> urllib.error.HTTPError:
 def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> MadeUpApi:
     made_up = MadeUpApi()
     monkeypatch.setattr(urllib.request, "urlopen", made_up.open)
-    monkeypatch.setattr(time, "sleep", lambda _: None)
+    # A pause takes no time, and the clock moves on by it.
+    clock = [0.0]
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(time, "sleep", lambda pause: clock.append(clock.pop() + pause))
     for name, script in (("ssh", _SSH), ("scp", _SCP), ("ssh-keygen", _KEYGEN)):
         (tmp_path / name).write_text(script, "utf-8")
         (tmp_path / name).chmod(0o755)
@@ -120,7 +127,7 @@ def test_a_pod_is_asked_for_that_deletes_itself_after_the_hours(api: MadeUpApi) 
 def test_the_key_is_only_in_the_header_that_no_other_address_gets(
     api: MadeUpApi, capfd: pytest.CaptureFixture
 ) -> None:
-    api.fail["GET"] = [http_error(401), http_error(401)]
+    api.fail["GET"] = [http_error(401)]
     with pytest.raises(RemoteFailed) as error:
         RunPod(_KEY).create(_CARD)
     (request, *_) = api.requests
@@ -155,6 +162,27 @@ def test_a_pod_whose_id_never_arrived_is_ended_and_no_other_one(api: MadeUpApi) 
     with pytest.raises(RemoteFailed, match="did not answer POST"):
         RunPod(_KEY).create(_CARD)
     assert list(api.pods) == ["other"]
+    api.hidden_in = 3
+    with pytest.raises(RemoteFailed, match="did not answer POST"):
+        RunPod(_KEY).create(_CARD)
+    assert list(api.pods) == ["other"]
+
+
+def test_a_pod_is_kept_through_a_short_fault_of_the_api_while_it_starts(
+    api: MadeUpApi,
+) -> None:
+    api.fail["GET"] = [http_error(502), TimeoutError()]
+    assert RunPod(_KEY).create(_CARD) in api.pods
+
+
+def test_no_pod_is_looked_for_when_its_creation_was_refused(
+    api: MadeUpApi, capsys: pytest.CaptureFixture
+) -> None:
+    api.fail["POST"] = [http_error(401)]
+    with pytest.raises(RemoteFailed, match="refused POST /pods with 401"):
+        RunPod(_KEY).create(_CARD)
+    assert len(api.requests) == 1
+    assert "may still run" not in capsys.readouterr().err
 
 
 def test_ending_a_pod_is_tried_again_and_a_failure_names_the_pod(api: MadeUpApi) -> None:
@@ -172,7 +200,7 @@ def test_a_pod_that_may_still_run_is_named_when_its_creation_failed(
     api: MadeUpApi, capsys: pytest.CaptureFixture
 ) -> None:
     api.lose_the_answer = True
-    api.fail["GET"] = [OSError("no network")]
+    api.fail["GET"] = [OSError("no network") for _ in range(5)]
     with pytest.raises(RemoteFailed, match="did not answer POST"):
         RunPod(_KEY).create(_CARD)
     (pod,) = api.pods.values()
