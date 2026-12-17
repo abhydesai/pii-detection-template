@@ -3,8 +3,10 @@
 Presidio is not installed for the tests. A stand-in gives results of the same shape.
 """
 
+import sys
 from collections.abc import Sequence
-from types import SimpleNamespace
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -59,3 +61,71 @@ def test_settings_with_a_mistake_are_refused() -> None:
     ]:
         with pytest.raises(InvalidSettings, match=message):
             load(None, right | change, ["NAME", "PLACE"])
+
+
+class PatternRecognizer:
+    """Stands in for Presidio's recognizers of a form."""
+
+    supported_entities = ("EMAIL_ADDRESS",)
+
+    def __init__(self, supported_language: str) -> None:
+        self.language = supported_language
+
+
+class SpacyRecognizer:
+    """Stands in for the recognizer of what the language model finds."""
+
+    supported_entities = ("PERSON",)
+
+    def __init__(self, supported_language: str) -> None:
+        self.language = supported_language
+
+
+@pytest.fixture
+def stand_ins(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """Put modules with the names that are imported in the place of the packages."""
+    presidio = ModuleType("presidio_analyzer")
+    engine = ModuleType("presidio_analyzer.nlp_engine")
+    domains = ModuleType("tldextract")
+    recognizers = SimpleNamespace(
+        EmailRecognizer=type("EmailRecognizer", (PatternRecognizer,), {}),
+        SpacyRecognizer=SpacyRecognizer,
+        MedicalNERRecognizer=type("MedicalNERRecognizer", (), {}),  # downloads a model
+    )
+    vars(presidio).update(
+        AnalyzerEngine=SimpleNamespace,
+        PatternRecognizer=PatternRecognizer,
+        RecognizerRegistry=lambda recognizers, supported_languages: recognizers,
+        predefined_recognizers=recognizers,
+    )
+    vars(engine).update(SpacyNlpEngine=lambda models: models)
+    vars(domains).update(tldextract=SimpleNamespace(), TLDExtract=SimpleNamespace)
+    for module in (presidio, engine, domains):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    return domains
+
+
+def test_the_analyzer_gets_the_settings_recognizers_language_and_model(
+    stand_ins: ModuleType, tmp_path: Path
+) -> None:
+    (tmp_path / "config.cfg").touch()
+    settings = {
+        "recognizers": ["SpacyRecognizer", "EmailRecognizer"],
+        "model": str(tmp_path),
+        "language": "de",
+        "entities": {"PERSON": "NAME", "EMAIL_ADDRESS": "EMAIL"},
+    }
+    analyzer: Any = load(None, settings, ["NAME", "EMAIL"])._analyzer
+    names = [(type(one).__name__, one.language) for one in analyzer.registry]
+    assert names == [("SpacyRecognizer", "de"), ("EmailRecognizer", "de")]
+    assert analyzer.nlp_engine == [{"lang_code": "de", "model_name": str(tmp_path)}]
+    # The list of internet domains has no address to be downloaded from.
+    assert stand_ins.tldextract.TLD_EXTRACTOR.suffix_list_urls == ()
+
+    for change, message in [
+        ({"recognizers": ["Emails"]}, "Emails is not one of"),
+        ({"recognizers": ["MedicalNERRecognizer"]}, "MedicalNERRecognizer is not one of"),
+        ({"entities": {"PERSN": "NAME"}}, "none of the recognizers finds PERSN"),
+    ]:
+        with pytest.raises(InvalidSettings, match=message):
+            load(None, settings | change, ["NAME", "EMAIL"])

@@ -32,6 +32,8 @@ Update it in the same change that adds or replaces a choice.
   `rules`, `presidio` and `gliner`. The base install has `pyyaml` only, so the records,
   the commands' file handling and the scorers run with nothing heavy installed. Each group
   is added in the change whose code first uses it. `dev` includes the groups the tests need.
+  `gliner` cannot be installed with `train`, `export` or `dev`, since it needs an earlier
+  `transformers`.
 - Readers parse a dataset's own files, downloaded once and checked against a hash. The
   `datasets` library is not used: the pipeline needs a file on disk, not a loader.
 - `seqeval` in the `dev` group only, as the reference the exact-match scorer is checked

@@ -23,6 +23,17 @@ export = ["onnx", "onnxscript", { include-group = "train" }]
 rules = ["phonenumbers", "python-stdnum"]
 # What the Presidio predictor needs, beside a language model on disk.
 presidio = ["presidio-analyzer"]
+# What the GLiNER predictor needs. `protobuf` is for reading its checkpoints' tokenizers.
+# `gliner` takes no `transformers` as late as the one of `train`, so each has its own in
+# the lock file and the two cannot be installed together.
+gliner = ["gliner", "protobuf"]
+
+[tool.uv]
+conflicts = [
+    [{ group = "gliner" }, { group = "dev" }],
+    [{ group = "gliner" }, { group = "train" }],
+    [{ group = "gliner" }, { group = "export" }],
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -40,9 +51,9 @@ extend-select = ["C901"]
 [tool.ruff.lint.mccabe]
 max-complexity = 15
 
-# The checks run without the baselines' packages, as the tests do.
-[tool.ty.analysis]
-allowed-unresolved-imports = ["presidio_analyzer.**", "tldextract.**"]
+# The types of the baselines' packages, which the checks do not install.
+[tool.ty.environment]
+extra-paths = ["typings"]
 
 # `--disable-socket` turns network access off, so no test can reach a server.
 [tool.pytest.ini_options]

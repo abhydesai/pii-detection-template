@@ -109,13 +109,34 @@ predictor:
 In `token_classification/baselines/gliner.py`. It runs a GLiNER checkpoint with no
 training, asking it for the use case's classes.
 
-- The settings give the checkpoint and its revision, the words that describe each class
-  to the model, and the lowest score a span must have.
+```yaml
+predictor:
+  load: token_classification/baselines/gliner.py:load
+  settings:
+    checkpoint: urchade/gliner_small-v2.1
+    revision: 4e091416cf7c3481db542c2a3d26156916f3a47f
+    descriptions: {PERSON: person, EMAIL: email address}
+    lowest_score: 0.5                    # optional, and 0.5 without it
+```
+
+- `descriptions` holds the words that ask the model for each class. Every class needs
+  them, and no two classes can have the same.
+- `lowest_score` is the lowest score a span must have, at least 0 and below 1. A span's
+  score is the model's.
 - A text longer than the checkpoint's input is cut into pieces at whitespace, and the
-  pieces' spans are joined.
+  pieces' spans are joined. The checkpoint's settings give its input's length in words. A
+  span that lies across a cut is not found whole.
+- The checkpoint is downloaded from the Hugging Face Hub when it is first used. One that
+  comes without a tokenizer and its encoder's settings, as the one above, takes them from
+  the encoder it was made from, at that encoder's latest revision.
+- It runs on the CPU.
+- `gliner` needs an earlier `transformers` than the group `train`, so it is installed
+  without the default group: `uv run --no-dev --group gliner python -m
+  token_classification predict ...`.
 
 ## How baselines are scored
 
 A baseline is scored by the same scorers on the same test records as the tagger. Presidio,
 GLiNER and their models are in optional dependency groups, so the pipeline and its tests
-install neither.
+install neither. For the same reason, `typings/` declares the types of the parts of these
+packages that are used. A change that uses another part adds it there.
