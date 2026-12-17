@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 import torch
 from safetensors.torch import load_file, save_file
+from transformers import Trainer
 
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 from token_classification.predict import predict_spans
@@ -79,9 +80,11 @@ def test_the_same_seed_gives_the_same_model(
     assert weights[0] == weights[1] != weights[2]
 
 
+@pytest.mark.parametrize("scores", [[0.9, 0.1], [0.1, 0.9]], ids=["first", "last"])
 @pytest.mark.parametrize("old_names", [False, True], ids=["new names", "old names"])
 def test_the_epoch_with_the_best_development_score_is_the_one_saved(
     old_names: bool,
+    scores: list[float],
     settings: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -93,18 +96,33 @@ def test_the_epoch_with_the_best_development_score_is_the_one_saved(
             for name, w in load_file(file).items()
         }
         save_file(renamed, file, {"format": "pt"})
+    epochs: list[dict[str, torch.Tensor]] = []
+
+    class KeepsEachEpoch(Trainer):
+        def save_model(self, *arguments: Any, **options: Any) -> None:
+            assert self.model is not None
+            weights = self.model.state_dict().items()
+            epochs.append({name: weight.clone() for name, weight in weights})
+            super().save_model(*arguments, **options)
+
+    monkeypatch.setattr(fit_module, "Trainer", KeepsEachEpoch)
+    made_up = iter(scores)
+    monkeypatch.setattr(fit_module, "_micro_f1", lambda *_: next(made_up))
     records = invented_records()
-    settings["epochs"] = 2
-    weights = []
-    for name, scores in (("first", [0.9, 0.1]), ("last", [0.1, 0.9])):
-        made_up = iter(scores)
-        monkeypatch.setattr(fit_module, "_micro_f1", lambda *_, s=made_up: next(s))
-        fit(records, records[:4], settings, CLASSES, tmp_path / name)
-        weights.append(load_file(tmp_path / name / "model.safetensors"))
-    # Every weight changes in the second epoch, so one that is the same was not put back.
-    first, last = weights
-    assert first.keys() == last.keys()
-    assert [name for name in first if torch.equal(first[name], last[name])] == []
+    fit(records, records[:4], {**settings, "epochs": 2}, CLASSES, tmp_path / "fit")
+
+    saved = load_file(tmp_path / "fit" / "model.safetensors")
+    saved = {
+        name.replace("Norm.gamma", "Norm.weight").replace("Norm.beta", "Norm.bias"): w
+        for name, w in saved.items()
+    }
+    best = scores.index(max(scores))
+    other = epochs[1 - best]
+    assert any(
+        "Norm" in name and not torch.equal(saved[name], other[name]) for name in saved
+    )
+    assert saved.keys() == epochs[best].keys()
+    assert [n for n in saved if not torch.equal(saved[n], epochs[best][n])] == []
 
 
 def test_a_training_whose_loss_is_no_number_fails_and_writes_no_predictor(

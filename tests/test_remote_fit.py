@@ -162,6 +162,31 @@ def test_the_pod_is_ended_when_nothing_can_be_printed_any_more(
     assert provider.ended == ["pod-small"]
 
 
+def test_an_error_is_not_hidden_by_a_pod_that_cannot_be_ended(
+    use_case: Path,
+    provider: LocalProvider,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    try_fit(use_case, prepare(use_case))
+
+    def fail(problem: str) -> None:
+        raise RemoteFailed(problem)
+
+    def end_and_fail(pod: str) -> None:
+        shutil.rmtree(provider.folder / pod)
+        fail(f"{pod} may still run")
+
+    monkeypatch.setattr(provider, "end", end_and_fail)
+    with pytest.raises(RemoteFailed, match="may still run"):
+        fit_remotely(use_case, [1], provider)
+    capsys.readouterr()
+    monkeypatch.setattr(provider, "run", lambda *_: fail("the fit failed"))
+    with pytest.raises(RemoteFailed, match="the fit failed"):
+        fit_remotely(use_case, [1], provider)
+    assert "error: pod-small may still run" in capsys.readouterr().err
+
+
 @pytest.fixture
 def signals() -> Iterator[None]:
     """Put back what the command does on a signal."""

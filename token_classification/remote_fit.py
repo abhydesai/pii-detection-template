@@ -70,12 +70,26 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
                 _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
                 _write_table(run_folder, seeds)
         finally:
-            with stop_signals_ignored():
-                # A print fails once the terminal is closed. The pod is ended even so.
-                with suppress(OSError):
-                    print(f"ending the pod {pod}", file=sys.stderr)
-                provider.end(pod)
+            _end(provider, pod)
     return run_folder
+
+
+def _end(provider: Provider, pod: str) -> None:
+    """End the pod. When that fails after another error, print it and keep the first.
+
+    A print fails once the terminal is closed, which changes nothing here.
+    """
+    earlier = sys.exception()
+    with stop_signals_ignored():
+        with suppress(OSError):
+            print(f"ending the pod {pod}", file=sys.stderr)
+        try:
+            provider.end(pod)
+        except RemoteFailed as error:
+            if earlier is None:
+                raise
+            with suppress(OSError):
+                print(f"error: {error}", file=sys.stderr)
 
 
 def _path_in_repo(use_case_folder: Path) -> str:
