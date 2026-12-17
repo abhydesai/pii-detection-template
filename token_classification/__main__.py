@@ -22,6 +22,7 @@ _MISTAKES = (
     InvalidPredictions,
     DownloadFailed,
     FileNotFoundError,
+    IsADirectoryError,
     NotADirectoryError,
 )
 

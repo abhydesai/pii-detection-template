@@ -104,3 +104,7 @@ def test_the_command_takes_the_records_and_names_a_fit_run_without_a_predictor(
 
     assert main([*command, "--fit-run", str(toy)]) == 1
     assert "has no folder named predictor" in capsys.readouterr().err
+
+    # The run folder in place of the file in it, which is an easy slip.
+    assert main([*command[:-1], str(toy)]) == 1
+    assert capsys.readouterr().err.startswith("error: ")
