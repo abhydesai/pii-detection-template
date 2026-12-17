@@ -1,0 +1,19 @@
+# A use case of invented records. The tests run the commands on a copy of this folder.
+name: toy
+classes: [PERSON, PLACE]
+has_question: false
+
+datasets:
+  - name: people
+    reader: reader.py:read_people
+    licence: "Invented for the tests"
+    split: official
+    label_map: {NAME: PERSON, CITY: PLACE, PET: drop}
+
+# The predictor and the scorer below come with the Predict and Evaluate commands.
+predictor:
+  load: predictor.py:load
+  settings:
+    words: {Ann: PERSON, Bo: PERSON, Oslo: PLACE, Rome: PLACE}
+
+scorer: token_classification/scoring/exact_match.py:score

@@ -1,0 +1,4 @@
+[Ann|NAME] lives in [Oslo|CITY].
+[Bo|NAME] took the train to [Rome|CITY] with [Rex|PET].
+Nobody was at the station.
+[Ann|NAME] and [Bo|NAME] met in [Rome|CITY].

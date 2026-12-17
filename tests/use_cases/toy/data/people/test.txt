@@ -1,0 +1,3 @@
+In [Rome|CITY], [Ann|NAME] fed [Rex|PET].
+[Cy|NAME] wrote to [Bo|NAME] from [Oslo|CITY].
+It rained all day.

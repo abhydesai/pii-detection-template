@@ -50,8 +50,11 @@ scorer: token_classification/scoring/exact_match.py:score
 - **`label_map`** gives, for every label the dataset uses, the class it becomes or `drop`.
   A label of the dataset with no entry is an error, so no label is dropped silently.
 - **`split`** of `official` keeps the dataset's own training, development and test parts.
-  `by_group` splits by the records' groups with the seed and the shares the settings
-  give, and fails when one text appears in two parts.
+  `by_group` splits by the records' groups with the dataset's `seed`, 1 when it gives
+  none, and its `shares`, such as `{train: 0.8, development: 0.1, test: 0.1}`. It fails
+  when one text appears in two parts.
+- **`source`** and **`sha256`** are both left out when a dataset is not downloaded. Its
+  files are then put into `data/<name>/` by hand.
 
 ## Readers
 
