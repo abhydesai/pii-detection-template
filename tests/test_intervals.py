@@ -56,6 +56,17 @@ def test_a_ratio_that_is_often_missing_and_a_single_group_get_no_interval() -> N
     assert score_names([True, False], ["one", "one"]).intervals[RECALL] is None
 
 
+def test_the_macro_mean_gets_no_interval_when_a_class_in_it_has_none() -> None:
+    place = Record("rare", "Oslo.", spans=(Span(0, 4, "PLACE"),))
+    names = [Record(str(n), "Ann left.", spans=(ANN,)) for n in range(20)]
+    predictions = {record.id: (ANN,) for record in names} | {"rare": ()}
+    metrics = score([*names, place], predictions, load_use_case(TOY), TOY)
+    assert metrics.ratios()["macro", "recall"] == 0.5
+    assert metrics.intervals["classes", "PLACE", "recall"] is None
+    assert metrics.intervals["macro", "recall"] is None
+    assert metrics.intervals["classes", "PERSON", "recall"] == (1, 1)
+
+
 def test_the_errors_hold_no_text_when_no_characters_are_asked_for() -> None:
     record = Record("a", "Ann met Bo.", spans=(ANN,))
     predictions = {"a": (replace(ANN, end=7),)}

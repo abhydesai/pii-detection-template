@@ -57,6 +57,29 @@ def test_the_toy_use_case_is_prepared_predicted_and_scored(
     assert read_from == [str(prepare_run), str(predict_run)]
 
 
+def test_the_evaluation_settings_reach_the_files(toy: Path) -> None:
+    records = [
+        Record(str(n), "Ann left.", spans=(ANN,) if n % 3 else ()) for n in range(9)
+    ]
+    write_records(toy / "records.jsonl", records)
+    found = [(str(n), (ANN,) if n % 2 else ()) for n in range(9)]
+    write_predictions(toy / "predictions.jsonl", found)
+    settings = (toy / "settings.yaml").read_text("utf-8")
+
+    def run(resamples: int) -> tuple[str, str]:
+        added = f"evaluation: {{resamples: {resamples}, characters_around: 0}}\n"
+        (toy / "settings.yaml").write_text(settings + added, "utf-8")
+        folder = evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")
+        names = ("errors.jsonl", "metrics.json")
+        errors, metrics = ((folder / name).read_text("utf-8") for name in names)
+        return errors, metrics
+
+    errors, metrics = run(100)
+    assert "missed" in errors
+    assert "Ann" not in errors
+    assert run(101)[1] != metrics
+
+
 @pytest.mark.parametrize(
     ("predictions", "problem"),
     [

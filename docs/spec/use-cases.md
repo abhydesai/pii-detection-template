@@ -44,7 +44,7 @@ predictor:
 scorer: token_classification/scoring/exact_match.py:score
 
 evaluation:                # may be left out; these are the defaults
-  resamples: 1000          # for the intervals
+  resamples: 1000          # for the intervals; at least 100
   characters_around: 30    # in errors.jsonl; 0 leaves the text out
 ```
 

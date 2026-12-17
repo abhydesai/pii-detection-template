@@ -22,11 +22,10 @@ def score_records(
     count: Callable[[Sequence[Span], Sequence[Span]], ClassCounts],
 ) -> Metrics:
     """Return the scores of the records, each counted by `count`, with their intervals."""
-    groups: dict[str, dict[str, Counts]] = {}
+    groups: dict[tuple[str, str], dict[str, Counts]] = {}
     for record in records:
-        # A record with no group is its own.
         totals = groups.setdefault(
-            record.group or record.id, dict.fromkeys(use_case.classes, Counts())
+            record.group_key, dict.fromkeys(use_case.classes, Counts())
         )
         for label, counts in count(record.spans or (), predictions[record.id]).items():
             totals[label] += counts
@@ -41,7 +40,8 @@ def find_intervals(
 ) -> dict[RatioName, tuple[float, float] | None]:
     """Return each ratio's interval, or `None` where there is too little to make one.
 
-    One unit alone always gives the same resample, so it gives no interval.
+    One unit alone always gives the same resample, so it gives no interval. A macro mean
+    has none when a class in it has none, since its resamples average different classes.
     """
     dice = random.Random(_SEED)
     values: dict[RatioName, list[float]] = {}
@@ -50,10 +50,14 @@ def find_intervals(
         for name, value in drawn.ratios().items():
             values.setdefault(name, []).extend([] if value is None else [value])
     needed = (1 - _MOST_WITHOUT_A_VALUE) * resamples
-    return {
+    intervals = {
         name: _middle_95(found) if len(units) > 1 and len(found) >= needed else None
         for name, found in values.items()
     }
+    for name, value in Metrics(_add(units, classes)).ratios().items():
+        if name[0] == "classes" and value is not None and intervals[name] is None:
+            intervals["macro", name[-1]] = None
+    return intervals
 
 
 def _middle_95(values: Sequence[float]) -> tuple[float, float]:

@@ -22,8 +22,10 @@ def score(
   is the prepare run, so a scorer finds there any file its reader kept.
 - A scorer changes neither the records nor the predictions.
 - `Metrics` holds, for each class and over all classes: the counts of true positives,
-  false positives and false negatives, and precision, recall and F1. It is written to
-  `metrics.json`.
+  false positives and false negatives, and precision, recall and F1, each with its
+  interval. It is written to `metrics.json`, where an interval is `[low, high]` or `null`.
+- `score_records` in `scoring/intervals.py` makes the `Metrics` and the intervals from a
+  function that counts one record. Both scorers here are built on it.
 
 ## Counts and totals
 
@@ -63,7 +65,7 @@ Each precision, recall and F1 comes with a 95% interval from resampling. The uni
 resampled is the group, so the records of one document stay together. The resampling uses
 a fixed seed and the number of resamples the settings give. A value that is `null` in more
 than 5% of the resamples has no interval, and neither has any value when all the records
-are of one group.
+are of one group. A macro mean has no interval when a class in it has none.
 
 The interval covers the choice of test documents for one fitted predictor. The spread
 between seeds of a training run is a separate number, reported by the training run.
@@ -74,3 +76,11 @@ Evaluate writes `errors.jsonl`: one line for each false negative and each false 
 under exact match, with the record's id, the span, its class, the text of the span and the
 characters around it. The number of characters around it is a setting, and 0 leaves the
 text out for data that must not be copied.
+
+```json
+{"id": "doc-1", "error": "missed", "start": 0, "end": 3, "label": "PERSON",
+ "before": "", "text": "Ann", "after": " lives in Oslo."}
+```
+
+`error` is `missed` for a false negative and `wrong` for a false positive. With 0
+characters the line has no `before`, `text` or `after`.
