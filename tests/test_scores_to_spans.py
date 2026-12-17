@@ -89,6 +89,27 @@ def test_tokens_of_one_character_do_not_give_overlapping_spans() -> None:
     assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 4, "PERSON")]
 
 
+def test_a_token_an_earlier_span_holds_does_not_count_in_the_score() -> None:
+    # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
+    probabilities = [[0, 0, 0, 1, 0], [0.1, 0.5, 0, 0.4, 0], [0.1, 0, 0.9, 0, 0]]
+    scores = np.log(np.array(probabilities) + 1e-12)
+    offsets = [(0, 1), (0, 1), (1, 4)]
+    _, person = scores_to_spans("\U0001f469Ann", offsets, scores, TAGS)
+    assert person.label == "PERSON"
+    assert person.score == pytest.approx(0.9)
+
+
+def test_the_marks_an_earlier_span_takes_in_are_not_in_the_next_one() -> None:
+    scores = scores_of(["B-PLACE", "B-PERSON", "I-PERSON"])
+    found = scores_to_spans("a\u0308b", [(0, 1), (1, 2), (2, 3)], scores, TAGS)
+    assert without_scores(found) == [Span(0, 2, "PLACE"), Span(2, 3, "PERSON")]
+
+
+def test_a_stray_tag_starts_a_span_of_a_class_named_o() -> None:
+    found = scores_to_spans("Ann", [(0, 3)], np.array([[0, 0, 9.0]]), tag_names(["O"]))
+    assert without_scores(found) == [Span(0, 3, "O")]
+
+
 def test_the_score_is_the_mean_probability_of_the_class_over_its_tokens() -> None:
     # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
     probabilities = np.array([[0.1, 0.6, 0.2, 0.1, 0.0], [0.4, 0.0, 0.5, 0.0, 0.1]])
