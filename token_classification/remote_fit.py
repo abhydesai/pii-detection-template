@@ -6,25 +6,28 @@ import json
 import shlex
 import statistics
 import subprocess
+import sys
 import tarfile
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from token_classification.fit import read_part
 from token_classification.remote.provider import Provider, RemoteFailed
 from token_classification.run_folder import create_run_folder, git_commit
 from token_classification.use_case import REPO_ROOT, InvalidSettings, load_use_case
 
 _PREPARED = "prepared"  # the prepare run, on the pod
 _TEST_RECORDS = f"../{_PREPARED}/test.jsonl"  # from the repo, on the pod
+_COPIES = 3
 
 
 def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider) -> Path:
     """Fit, predict and evaluate on a pod for each seed, and return the run folder.
 
-    The run folder gets `seed-<seed>/` with the three run folders of each seed, copied
-    back as soon as the seed is done, and `seeds.csv` with the scores so far. The pod is
+    The run folder gets `seed-<seed>/` with the three run folders of each seed, each one
+    copied back as soon as it is made, and `seeds.csv` with the scores so far. The pod is
     ended when this returns, fails or is interrupted.
     """
     if not seeds or len(set(seeds)) < len(seeds) or min(seeds) < 0:
@@ -34,6 +37,7 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
         raise InvalidSettings("remote is not set, so there is no card to rent")
     in_repo = _path_in_repo(use_case_folder)
     trial, prepare_run = _find_trial(use_case_folder, _committed())
+    read_part(prepare_run, "test", use_case)  # a fault in it would show after the fit
     run_folder = create_run_folder(
         use_case_folder,
         "remote-fit",
@@ -42,11 +46,11 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
         [trial, prepare_run],
     )
     pod = provider.create(use_case.remote)
+    print(f"the pod is {pod}", file=sys.stderr)  # to end it by hand if all else fails
     try:
         _copy_inputs(provider, pod, prepare_run)
         for seed in seeds:
-            _fit_seed(provider, pod, in_repo, seed)
-            _copy_back(provider, pod, f"seed-{seed}", run_folder)
+            _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
             _write_table(run_folder, seeds)
     finally:
         provider.end(pod)
@@ -54,10 +58,18 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
 
 
 def _path_in_repo(use_case_folder: Path) -> str:
+    """Return the folder's path from the repo's root, refusing one git does not have.
+
+    This covers a folder elsewhere and one git ignores. It does not check that git has
+    every file the use case reads.
+    """
     folder, root = use_case_folder.resolve(), REPO_ROOT.resolve()
     if not folder.is_relative_to(root):
         raise InvalidSettings(f"{use_case_folder} is not in the repo, which is copied")
-    return folder.relative_to(root).as_posix()
+    path = folder.relative_to(root).as_posix()
+    if not _git("ls-files", f"{path}/settings.yaml"):
+        raise InvalidSettings(f"{use_case_folder} is not in git, so it is not copied")
+    return path
 
 
 def _committed() -> str:
@@ -76,12 +88,15 @@ def _committed() -> str:
 def _find_trial(use_case_folder: Path, commit: str) -> tuple[Path, Path]:
     """Return the newest trial that passed at this commit, and its prepare run.
 
+    A trial of other settings is passed over, since they were changed without a commit.
     This covers no such trial and a prepare run that is gone. It trusts the files in a
     run folder to be as the commands wrote them.
     """
+    settings = (use_case_folder / "settings.yaml").read_bytes()
     for result in sorted(use_case_folder.glob("runs/trial/*/trial.json"), reverse=True):
         run = json.loads((result.parent / "run.json").read_text("utf-8"))
-        if run["git_commit"] != commit:
+        tried = (result.parent / "settings.yaml").read_bytes()
+        if run["git_commit"] != commit or tried != settings:
             continue
         for folder in map(Path, run["read_from"]):
             if (folder / "test.jsonl").is_file():
@@ -102,48 +117,58 @@ def _copy_inputs(provider: Provider, pod: str, prepare_run: Path) -> None:
     # A repo with its commit, not only its files, so each run there records the commit.
     provider.run(
         pod,
-        f"tar -xf {archive.name} && git init --quiet repo && cd repo"
+        f"tar --no-same-owner -xf {archive.name} && git init --quiet repo && cd repo"
         f" && git fetch --quiet ../{bundle.name} HEAD"
         " && git checkout --quiet --detach FETCH_HEAD"
         " && uv sync --frozen --no-dev --group train",
     )
 
 
-def _fit_seed(provider: Provider, pod: str, use_case: str, seed: int) -> None:
-    """Fit, predict the test records and score them, and gather the three run folders."""
+def _fit_seed(
+    provider: Provider, pod: str, use_case: str, seed: int, folder: Path
+) -> None:
+    """Fit, predict the test records and score them, copying each run folder back."""
 
     def run(command: str, *options: str) -> str:
         line = shlex.join([command, "--use-case", use_case, *options])
         printed = provider.run(
             pod, f"cd repo && uv run --no-sync python -m token_classification {line}"
         )
-        return printed.splitlines()[-1]  # each command ends by printing its run folder
+        made = printed.splitlines()[-1]  # each command ends by printing its run folder
+        _copy_back(provider, pod, f"repo/{made}", folder / command)
+        return made
 
     fit = run("fit", "--prepare-run", f"../{_PREPARED}", "--seed", str(seed))
     predict = run("predict", "--records", _TEST_RECORDS, "--fit-run", fit)
     predictions = f"{predict}/predictions.jsonl"
-    scores = run("evaluate", "--records", _TEST_RECORDS, "--predictions", predictions)
-    moves = "".join(
-        f" && mv {shlex.quote(f'repo/{folder}')} seed-{seed}/{name}"
-        for name, folder in (("fit", fit), ("predict", predict), ("evaluate", scores))
-    )
-    provider.run(pod, f"mkdir seed-{seed}{moves}")
+    run("evaluate", "--records", _TEST_RECORDS, "--predictions", predictions)
 
 
-def _copy_back(provider: Provider, pod: str, name: str, run_folder: Path) -> None:
-    """Copy a folder of the pod into the run folder, checked against its hash there."""
-    archive = run_folder / f"{name}.tar"
-    printed = provider.run(
-        pod, f"tar -cf {archive.name} {name} && sha256sum {archive.name}"
-    )
-    provider.copy_from(pod, archive.name, archive)
-    with archive.open("rb") as file:
-        found = hashlib.file_digest(file, "sha256").hexdigest()
-    if found != printed.split()[0]:
-        raise RemoteFailed(f"the copy of {name} is not the same as on the pod")
+def _copy_back(provider: Provider, pod: str, remote: str, folder: Path) -> None:
+    """Copy a folder of the pod, checked against its hash there.
+
+    A copy that is cut short or fails is made again, up to three times in all, since the
+    pod has the only other one. This does not cover a pod that can no longer be reached.
+    """
+    folder.mkdir(parents=True)
+    archive = folder.with_suffix(".tar")
+    pack = f"tar -cf {archive.name} -C {shlex.quote(remote)} ."
+    expected = provider.run(pod, f"{pack} && sha256sum {archive.name}").split()[0]
+    for attempt in range(1, _COPIES + 1):
+        try:
+            provider.copy_from(pod, archive.name, archive)
+            with archive.open("rb") as file:
+                found = hashlib.file_digest(file, "sha256").hexdigest()
+            if found == expected:
+                break
+            raise RemoteFailed(f"the copy of {remote} is not the same as on the pod")
+        except RemoteFailed:
+            if attempt == _COPIES:
+                raise
     with tarfile.open(archive) as tar:
-        tar.extractall(run_folder, filter="data")
+        tar.extractall(folder, filter="data")
     archive.unlink()
+    provider.run(pod, f"rm {archive.name}")
 
 
 def _write_table(run_folder: Path, seeds: Sequence[int]) -> None:
@@ -185,5 +210,6 @@ def _numbers(metrics: Mapping[str, Any], prefix: str = "") -> Iterator[tuple[str
 
 
 def _git(*arguments: str) -> str:
+    """Run git in the repo. The repo is known to be one, so a failure is not expected."""
     command = ["git", "-C", str(REPO_ROOT), *arguments]
     return subprocess.run(command, capture_output=True, text=True, check=True).stdout

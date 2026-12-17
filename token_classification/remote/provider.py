@@ -25,7 +25,7 @@ class Provider(Protocol):
         ...
 
     def run(self, pod: str, command: str) -> str:
-        """Run a shell command to its end and return what it printed.
+        """Run a shell command to its end and return its standard output alone.
 
         A command that fails raises `RemoteFailed`.
         """

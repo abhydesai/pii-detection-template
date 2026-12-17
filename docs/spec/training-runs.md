@@ -29,13 +29,14 @@ two epochs for its trial. A paid run starts only after its trial has passed.
 `uv run python -m token_classification.remote_fit --use-case <folder> --seeds 1,2,3,4,5`
 does the following.
 
-1. Checks that the trial has passed for this use case at this git commit, and that the repo
-   has no change that is not committed. The prepare run is the one the trial used.
+1. Checks that the trial has passed for this use case with these settings at this git
+   commit, that the repo has no change that is not committed, and that the test records
+   can be scored. The prepare run is the one the trial used.
 2. Creates one pod at RunPod with the card and the time limit the settings give.
 3. Copies to it the repo at the current commit, `uv.lock` and the prepare run.
 4. Runs the fit there once per seed, then Predict and Evaluate on the test records.
-5. Copies the three run folders of a seed back as soon as the seed is done, and checks the
-   copy against its hash on the pod. A copy with another hash stops the run.
+5. Copies each run folder back as soon as it is made, and checks the copy against its hash
+   on the pod. A copy that fails is made again, and the third failure stops the run.
 6. Ends the pod.
 
 Rules, each with a test against a made-up provider:

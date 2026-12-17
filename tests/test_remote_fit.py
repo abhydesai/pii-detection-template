@@ -11,6 +11,8 @@ import pytest
 from tests.local_provider import LocalProvider
 from token_classification import remote_fit, run_folder
 from token_classification.prepare import prepare
+from token_classification.record_files import write_records
+from token_classification.records import InvalidRecord, Record
 from token_classification.remote.provider import RemoteFailed
 from token_classification.remote_fit import fit_remotely
 from token_classification.trial import try_fit
@@ -107,6 +109,41 @@ def test_the_pod_is_ended_after_an_interrupt(
     assert provider.ended == ["pod-small"]
 
 
+def test_a_fit_is_kept_when_the_scoring_after_it_fails(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    run = provider.run
+    monkeypatch.setattr(
+        provider,
+        "run",
+        lambda pod, command: run(pod, "exit 1" if " evaluate " in command else command),
+    )
+    with pytest.raises(RemoteFailed):
+        fit_remotely(use_case, [1], provider)
+    (folder,) = (use_case / "runs" / "remote-fit").glob("*/seed-1")
+    assert (folder / "fit" / "predictor" / "words.json").is_file()
+
+
+def test_a_copy_that_is_cut_short_is_made_again(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    copy_from = provider.copy_from
+    copies = []
+
+    def cut_the_first(pod: str, remote: str, file: Path) -> None:
+        copies.append(remote)
+        copy_from(pod, remote, file)
+        if len(copies) == 1:
+            file.write_bytes(file.read_bytes()[:100])
+
+    monkeypatch.setattr(provider, "copy_from", cut_the_first)
+    folder = fit_remotely(use_case, [1], provider)
+    assert copies[:2] == ["fit.tar", "fit.tar"]
+    assert (folder / "seed-1" / "fit" / "predictor" / "words.json").is_file()
+
+
 def test_a_copy_with_another_hash_stops_the_run(
     use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -114,7 +151,7 @@ def test_a_copy_with_another_hash_stops_the_run(
     monkeypatch.setattr(
         provider, "copy_from", lambda pod, remote, file: file.write_bytes(b"cut")
     )
-    with pytest.raises(RemoteFailed, match="seed-1 is not the same"):
+    with pytest.raises(RemoteFailed, match="is not the same as on the pod"):
         fit_remotely(use_case, [1, 2], provider)
     assert not any("--seed 2" in command for command in provider.commands)
     assert provider.ended == ["pod-small"]
@@ -134,7 +171,17 @@ def test_no_pod_is_made_without_a_trial_at_the_commit(
     commit_all(use_case)
     with pytest.raises(InvalidSettings, match="no trial of this use case has passed"):
         fit_remotely(use_case, [1], provider)
+    settings = use_case / "settings.yaml"
+    committed = settings.read_text("utf-8")
+    settings.write_text(committed + "# changed\n", "utf-8")
     try_fit(use_case, prepare_run)
+    settings.write_text(committed, "utf-8")
+    with pytest.raises(InvalidSettings, match="no trial of this use case has passed"):
+        fit_remotely(use_case, [1], provider)
+    try_fit(use_case, prepare_run)
+    write_records(prepare_run / "test.jsonl", [Record("new", "Ann left.")])
+    with pytest.raises(InvalidRecord, match="'new'.*unlabelled"):
+        fit_remotely(use_case, [1], provider)
     shutil.rmtree(prepare_run)
     with pytest.raises(InvalidSettings, match="prepare run of the trial .* is gone"):
         fit_remotely(use_case, [1], provider)
