@@ -1,0 +1,30 @@
+# GLiNER on TAB, as a baseline. It is asked for the entity types of the benchmark.
+name: tab-gliner
+classes: [MASK]
+has_question: false
+
+datasets:
+  - name: tab # prepared by the use case this folder is in
+    reader: use_cases/tab/reader.py:read_tab
+    licence: MIT
+    split: official
+    label_map: {MASK: MASK}
+
+predictor:
+  load: token_classification/baselines/gliner.py:load
+  settings:
+    checkpoint: knowledgator/gliner-pii-base-v1.0
+    revision: 61726e0ad791dcab3e29339bbec3ad42ded65641
+    descriptions:
+      MASK:
+        - person
+        - case number
+        - location
+        - organization
+        - nationality
+        - occupation
+        - date
+        - duration
+        - money
+
+scorer: use_cases/tab/scorer.py:score

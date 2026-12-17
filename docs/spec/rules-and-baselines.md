@@ -115,12 +115,12 @@ predictor:
   settings:
     checkpoint: urchade/gliner_small-v2.1
     revision: 4e091416cf7c3481db542c2a3d26156916f3a47f
-    descriptions: {PERSON: person, EMAIL: email address}
+    descriptions: {PERSON: [person], PLACE: [city, country]}
     lowest_score: 0.5                    # optional, and 0.5 without it
 ```
 
-- `descriptions` holds the words that ask the model for each class. Every class needs
-  them, and no two classes can have the same.
+- `descriptions` holds the words that ask the model for each class, one entry or several.
+  Every class needs at least one, and no two entries can be the same.
 - `lowest_score` is the lowest score a span must have, at least 0 and below 1. A span's
   score is the model's.
 - A text longer than the checkpoint's input is cut into pieces at whitespace, and the
@@ -136,7 +136,9 @@ predictor:
 
 ## How baselines are scored
 
-A baseline is scored by the same scorers on the same test records as the tagger. Presidio,
+A baseline is scored by the same scorers on the same test records as the tagger. Its
+settings are a use case folder of their own, such as `use_cases/tab_presidio/`, which
+names the scorer of the use case it is compared in and prepares no data. Presidio,
 GLiNER and their models are in optional dependency groups, so the pipeline and its tests
 install neither. For the same reason, `typings/` declares the types of the parts of these
 packages that are used. A change that uses another part adds it there.

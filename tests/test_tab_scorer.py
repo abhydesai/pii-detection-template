@@ -136,6 +136,8 @@ def test_the_scores_are_totals_over_the_annotators(tmp_path: Path) -> None:
     ("mentions", "masked", "f1"),
     [
         ([mention("Oslo", "QUASI", "oslo")], [], 0),
+        ([mention("of", "QUASI", "of")], [], 0),  # it may stay readable
+        ([mention("Oslo", "QUASI", "oslo")], ["won"], 0),
         ([], ["Oslo"], 0),
         ([], [], None),
     ],

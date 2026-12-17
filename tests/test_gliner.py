@@ -20,7 +20,7 @@ FORMS = {"a name": r"[A-Z][a-z]+", "a number": r"\d+"}
 SETTINGS = {
     "checkpoint": "invented/model",
     "revision": "abc",
-    "descriptions": {"PERSON": "a name", "CODE": "a number"},
+    "descriptions": {"PERSON": ["a name"], "CODE": ["a number"]},
     "lowest_score": 0.25,
 }
 
@@ -115,11 +115,19 @@ def test_one_of_two_spans_that_overlap_is_kept(
     assert predictor.predict([Record("a", "Ann 7")]) == [[Span(0, 5, "CODE", 0.9)]]
 
 
+def test_a_class_can_be_asked_for_in_several_ways(loaded: list[tuple[str, str]]) -> None:
+    settings = SETTINGS | {"descriptions": {"MASK": ["a name", "a number"]}}
+    found = load(None, settings, ["MASK"]).predict([Record("a", "Ann 7")])
+    assert found == [[Span(0, 3, "MASK", 0.25), Span(4, 5, "MASK", 0.25)]]
+
+
 def test_settings_with_a_mistake_are_refused() -> None:
     for change, message in [
-        ({"descriptions": {"PERSON": "a name"}}, "words to PERSON, CODE"),
-        ({"descriptions": {"PERSON": "a", "CODE": "a"}}, "words of its own"),
-        ({"descriptions": {"PERSON": "a", "CODE": " "}}, "words of its own"),
+        ({"descriptions": {"PERSON": ["a name"]}}, "words to PERSON, CODE"),
+        ({"descriptions": {"PERSON": ["a"], "CODE": ["a"]}}, "words of its own"),
+        ({"descriptions": {"PERSON": ["a"], "CODE": [" "]}}, "not empty"),
+        ({"descriptions": {"PERSON": ["a"], "CODE": []}}, "not empty"),
+        ({"descriptions": {"PERSON": ["a"], "CODE": "b"}}, "must be a list"),
         ({"lowest_score": 1.0}, "below 1"),
     ]:
         with pytest.raises(InvalidSettings, match=message):

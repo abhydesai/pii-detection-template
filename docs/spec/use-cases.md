@@ -134,7 +134,9 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   span of them, which masks the same characters.
 - **Classes:** one class, `MASK`, for a span an annotator marked as a direct or a quasi
   identifier. This is the task the benchmark's paper trains its baseline on.
-- **Predictor:** the tagger on the encoder the paper's baseline uses.
+- **Predictor:** the tagger on the encoder the paper's baseline uses. Presidio and GLiNER
+  are scored beside it, each from a folder of its own, `use_cases/tab_presidio/` and
+  `use_cases/tab_gliner/`.
 - **Scores:** the benchmark's own measures of recall and precision, in the use case's
   `scorer.py`, with the two general scorers beside them. The use case's `README.md` says
   what each is. The reader keeps `annotations.jsonl` beside the records. A line has a

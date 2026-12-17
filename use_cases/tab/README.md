@@ -62,7 +62,7 @@ the two general scorers' results under `exact_match` and `character_level`.
 | `direct_entity_recall` | The share of the direct identifiers, such as a name or a case number, with every mention masked |
 | `quasi_entity_recall` | The same for quasi identifiers, such as a date or a place |
 | `token_precision` | The share of the masked words that the annotator masked too |
-| `token_f1` | The harmonic mean of the token recall and the token precision, and 0 when nothing is masked |
+| `token_f1` | The harmonic mean of the token recall and the token precision, 0 when nothing is masked, and `null` when there was also nothing to mask |
 
 - The two recalls at the top count every annotation of a person, place or other entity of
   which at least one annotation is to be masked, as the benchmark's code does.
@@ -103,6 +103,50 @@ uv run python -m token_classification fit --use-case use_cases/tab \
 uv run python -m token_classification fit --use-case use_cases/tab \
     --prepare-run <prepare run>
 ```
+
+## Baselines
+
+Two predictors with no training, scored on the same test records. Presidio comes close to
+its scores in the paper's table 6, and both are well below the target of 0.876.
+
+| Test set | Token recall | Direct entity recall | Quasi entity recall | Token precision | Token F1 |
+|---|---|---|---|---|---|
+| Presidio in the paper, default mode | 0.707 | 0.460 | 0.758 | **0.761** | 0.733 |
+| Presidio here | **0.752** | 0.487 | **0.761** | 0.752 | **0.752** |
+| GLiNER here | 0.446 | **0.704** | 0.336 | 0.628 | 0.521 |
+
+<sub>Bold marks the best number of each column.</sub><br>
+<sub>The paper's token F1 is worked out here from its recall and precision.</sub><br>
+<sub>Presidio 2.2.362 here with `en_core_web_lg` 3.8.0, and 2.2.23 in the paper.</sub>
+
+Presidio here is close to the paper in every column. Like the paper's, it misses
+most direct identifiers, since it has no type for a case number. GLiNER finds more of
+them, 0.704, but leaves most quasi identifiers readable, with a recall of 0.336.
+
+Each has a use case folder of its own beside this one, with `settings.yaml` only:
+
+- `use_cases/tab_presidio/` runs Presidio's recognizers for English with every entity type
+  they find except organizations, as in the paper's default mode.
+- `use_cases/tab_gliner/` asks `knowledgator/gliner-pii-base-v1.0` for nine kinds of
+  entity, taken from the benchmark's entity types, at its default lowest score of 0.5.
+  That score was not tuned.
+
+Both are scored with `scorer.py` on the test records of this use case's prepare run:
+
+```
+uv run --group presidio python -m token_classification predict \
+    --use-case use_cases/tab_presidio --records <prepare run>/test.jsonl
+uv run python -m token_classification evaluate --use-case use_cases/tab_presidio \
+    --records <prepare run>/test.jsonl --predictions <predict run>/predictions.jsonl
+```
+
+GLiNER's Predict runs with `uv run --no-dev --group gliner`, as
+`docs/spec/rules-and-baselines.md` says. The spaCy model for Presidio is unpacked into
+`use_cases/tab/data/models/`, from the release `en_core_web_lg-3.8.0` at
+`https://github.com/explosion/spacy-models/releases`.
+
+The benchmark's own `evaluation.py` was run on both sets of predictions as well. Its five
+measures differ from those of `scorer.py` by 0.002 or less.
 
 ## Results
 
