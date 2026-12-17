@@ -106,8 +106,15 @@ def stand_ins(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
 
 
 def test_the_analyzer_gets_the_settings_recognizers_language_and_model(
-    stand_ins: ModuleType, tmp_path: Path
+    stand_ins: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    given: dict[str, Any] = {}
+
+    def build_analyzer(**inputs: Any) -> FixedAnalyzer:
+        given.update(inputs)
+        return FixedAnalyzer({"Ann": [(0, 3, "PERSON", 0.9)]})
+
+    monkeypatch.setattr("presidio_analyzer.AnalyzerEngine", build_analyzer)
     (tmp_path / "config.cfg").touch()
     settings = {
         "recognizers": ["SpacyRecognizer", "EmailRecognizer"],
@@ -115,10 +122,11 @@ def test_the_analyzer_gets_the_settings_recognizers_language_and_model(
         "language": "de",
         "entities": {"PERSON": "NAME", "EMAIL_ADDRESS": "EMAIL"},
     }
-    analyzer: Any = load(None, settings, ["NAME", "EMAIL"])._analyzer
-    names = [(type(one).__name__, one.language) for one in analyzer.registry]
+    predictor = load(None, settings, ["NAME", "EMAIL"])
+    assert predictor.predict([Record("a", "Ann")]) == [[Span(0, 3, "NAME", 0.9)]]
+    names = [(type(one).__name__, one.language) for one in given["registry"]]
     assert names == [("SpacyRecognizer", "de"), ("EmailRecognizer", "de")]
-    assert analyzer.nlp_engine == [{"lang_code": "de", "model_name": str(tmp_path)}]
+    assert given["nlp_engine"] == [{"lang_code": "de", "model_name": str(tmp_path)}]
     # The list of internet domains has no address to be downloaded from.
     assert stand_ins.tldextract.TLD_EXTRACTOR.suffix_list_urls == ()
 
