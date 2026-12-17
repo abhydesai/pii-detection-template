@@ -1,6 +1,7 @@
 """A tiny encoder learns invented records, and is saved, loaded and run."""
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -94,9 +95,20 @@ def test_a_training_whose_loss_is_no_number_fails_and_writes_no_predictor(
 ) -> None:
     records = invented_records()
     settings.update(epochs=2, learning_rate=1e30)
-    with pytest.raises(InvalidSettings, match="the loss of epoch . is nan"):
+    with pytest.raises(InvalidSettings, match="the loss of epoch . is (nan|inf)"):
         fit(records, records[:4], settings, CLASSES, tmp_path / "predictor")
     assert not (tmp_path / "predictor").exists()
+
+
+def test_a_blank_training_record_is_left_out(
+    settings: dict[str, Any], tmp_path: Path
+) -> None:
+    records = [*invented_records()[:4], Record("blank", " \n", spans=())]
+    settings.update(epochs=2, batch_size=1)
+    losses = fit(records, records, settings, CLASSES, tmp_path / "predictor")
+    assert all(math.isfinite(loss) for loss in losses)
+    with pytest.raises(InvalidSettings, match="no text to learn from"):
+        fit(records[-1:], records, settings, CLASSES, tmp_path / "other")
 
 
 def test_records_it_cannot_learn_from_are_refused(

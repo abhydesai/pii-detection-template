@@ -25,7 +25,7 @@ from token_classification.use_case import InvalidSettings
 
 
 def set_predictor(toy: Path, **changes: Any) -> None:
-    """Change keys of the toy use case's predictor. A value of `None` takes one out."""
+    """Change keys of the toy use case's predictor. A value of `None` is as no key."""
     path = toy / "settings.yaml"
     settings = yaml.safe_load(path.read_text("utf-8"))
     settings["predictor"].update(changes)
@@ -95,8 +95,12 @@ def test_a_trial_fits_the_tagger_on_a_few_records_and_scores_them(toy: Path) -> 
     result = json.loads((run_folder / "trial.json").read_text("utf-8"))
     assert len(result["losses"]) == 3
     assert result["losses"][-1] < result["losses"][0]
-    for evaluate_run in result["evaluate_runs"]:
-        assert (Path(evaluate_run) / "metrics.json").is_file()
+    scored = []
+    for evaluate_run in map(Path, result["evaluate_runs"]):
+        assert (evaluate_run / "metrics.json").is_file()
+        run = json.loads((evaluate_run / "run.json").read_text("utf-8"))
+        scored.append(Path(run["arguments"]["records"]).name)
+    assert scored == ["train.jsonl", "development.jsonl"]
 
 
 @pytest.mark.parametrize(
