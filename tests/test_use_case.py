@@ -113,6 +113,7 @@ def test_a_number_with_an_exponent_and_no_dot_is_a_number(tmp_path: Path) -> Non
         ({"has_question": "no"}, "has_question must be a bool"),
         ({"classes": "PERSON"}, "classes must be a list"),
         ({"classes": ["PERSON", "PERSON", "PLACE"]}, "each one once"),
+        ({"classes": ["PERSON", "PLACE", ""]}, "a class must have a name"),
         ({"classes": ["PERSON", "PLACE", "drop"]}, "cannot be named"),
         ({"datasets": []}, "at least one"),
         ({"evaluation": {"resamples": 1}}, "at least 100"),
