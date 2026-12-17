@@ -1,19 +1,21 @@
-# Token Classification Template
+# PII Detection Template
 
-A Python pipeline for token classification: it takes a text and returns spans, each a
-start, an end and a class. Examples of what it is used for:
+A template for detecting personal information (PII) in your own text, with your own PII
+types, and for measuring how well it is detected. It takes a text and returns spans, each
+a start, an end and a class. A span is a piece of personal information, and its class is
+the PII type, such as a name, an address or a phone number.
 
-- **Named entity recognition:** a span is a name, and its class says what it names, such
-  as a person or a place. This repo scores it on CoNLL-2003.
-- **PII redaction:** a span is a piece of personal information to mask. This repo scores
-  it on TAB, the Text Anonymization Benchmark.
-- **Part-of-speech tagging:** a span is each word, and its class is the part of speech.
-  This is an example only, with no use case folder here.
+You describe your use case in a folder: its PII types, its datasets and how to read them.
+Four commands prepare the data, fit a predictor, predict and evaluate. A predictor can be
+a trained model, rules, or several joined. The code of the pipeline holds nothing about a
+PII type or a dataset.
 
-The pipeline holds nothing about a domain or a dataset. A use case is a folder with its
-classes, its datasets and how to read them, and four commands prepare the data, fit a
-predictor, predict and evaluate. A predictor can be a trained model, rules, or several
-joined.
+The repo scores two datasets:
+
+- **TAB**, the Text Anonymization Benchmark, is its PII use case: personal information in
+  court cases.
+- **CoNLL-2003**, a dataset of named entities, is only a check that the training code
+  reproduces a published score.
 
 The project is a template: a small working project to start from. `docs/SPEC.md` says
 how it works.

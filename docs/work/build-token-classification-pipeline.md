@@ -141,9 +141,9 @@ costs money beyond the reviews.
 
 ## Answers to the start questions
 
-- The project's name in a title is "Token Classification Template". It is a command-line
+- The project's name in a title is "PII Detection Template". It is a command-line
   tool and a package.
-- The repo is public, under the MIT license, at `abhydesai/token-classification-template`,
+- The repo is public, under the MIT license, at `abhydesai/pii-detection-template`,
   and is marked as a template.
 - It is released in versions named by date, such as `2026-12-20`, with `.1`, `.2` for
   later ones on the same day. The first version is cut when the whole plan is built.
