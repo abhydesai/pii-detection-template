@@ -75,8 +75,8 @@ A span across the edge of a window is therefore predicted whole.
 - Some tokenizers make several tokens of one character, such as an emoji. A span leaves
   out the characters an earlier span holds, so two spans never overlap.
 - A span's score is the mean, over its tokens, of the probability of the span's class,
-  which is that of `B-` and `I-` together. It ranks spans. It is not a calibrated
-  probability.
+  which is that of `B-` and `I-` together. A token whose characters an earlier span holds
+  is left out. The score ranks spans. It is not a calibrated probability.
 
 ## Thresholds
 
