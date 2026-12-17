@@ -51,7 +51,7 @@ data files not counted.
 
 **Stage 1: records and use cases**
 
-- [ ] 1.1 `records.py`: `Span`, `Record`, `check_record`, `check_records`.
+- [x] 1.1 `records.py`: `Span`, `Record`, `check_record`, `check_records`.
       `record_files.py`: the JSON Lines files. The record tests, with the awkward text.
 - [ ] 1.2 `use_case.py`: the settings dataclasses, `load_use_case`, and loading a function
       from a file and a name. The toy use case in `tests/use_cases/toy/`.
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stage 0 is done. Start at step 1.1.
+Stage 0 and step 1.1 are done. Start at step 1.2.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
 "Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with

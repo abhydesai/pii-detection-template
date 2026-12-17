@@ -1,7 +1,14 @@
 # Token Classification Template
 
 A Python pipeline for token classification: it takes a text and returns spans, each a
-start, an end and a class. Named entity recognition and PII detection are two uses of it.
+start, an end and a class. Examples of what it is used for:
+
+- **Named entity recognition:** a span is a name, and its class says what it names, such
+  as a person or a place. This repo scores it on CoNLL-2003.
+- **PII redaction:** a span is a piece of personal information to mask. This repo scores
+  it on TAB, the Text Anonymization Benchmark.
+- **Part-of-speech tagging:** a span is each word, and its class is the part of speech.
+  This is an example only, with no use case folder here.
 
 The pipeline holds nothing about a domain or a dataset. A use case is a folder with its
 classes, its datasets and how to read them, and four commands prepare the data, fit a
