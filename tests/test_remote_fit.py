@@ -2,8 +2,11 @@
 
 import csv
 import json
+import os
 import shutil
+import signal
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -106,6 +109,58 @@ def test_the_pod_is_ended_after_an_interrupt(
     monkeypatch.setattr(provider, "run", interrupt)
     with pytest.raises(KeyboardInterrupt):
         fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
+@pytest.fixture
+def signals() -> Iterator[None]:
+    """Put back what the command does on a signal."""
+    before = {number: signal.getsignal(number) for number in (15, 1)}
+    yield
+    for number, handler in before.items():
+        signal.signal(number, handler)
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
+def test_the_command_ends_the_pod_when_it_is_told_to_stop(
+    number: int,
+    use_case: Path,
+    provider: LocalProvider,
+    monkeypatch: pytest.MonkeyPatch,
+    signals: None,
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    monkeypatch.setenv("RUNPOD_API_KEY", "key")
+    monkeypatch.setattr(remote_fit, "RunPod", lambda key: provider)
+    monkeypatch.setattr(provider, "run", lambda *_: os.kill(os.getpid(), number))
+    with pytest.raises(SystemExit):
+        remote_fit.main(["--use-case", str(use_case), "--seeds", "1,2"])
+    assert provider.ended == ["pod-small"]
+
+
+@pytest.mark.parametrize("key", ["", "secret\nkey"])
+def test_the_command_refuses_a_missing_or_broken_key_without_showing_it(
+    key: str, toy: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    monkeypatch.setenv("RUNPOD_API_KEY", key)
+    assert remote_fit.main(["--use-case", str(toy), "--seeds", "1"]) == 1
+    printed = capsys.readouterr().err
+    assert "RUNPOD_API_KEY" in printed and "secret" not in printed
+
+
+def test_no_fit_runs_on_a_pod_whose_gpu_cannot_be_used(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    run = provider.run
+    monkeypatch.setattr(
+        provider,
+        "run",
+        lambda pod, command: run(pod, "exit 1" if "cuda()" in command else command),
+    )
+    with pytest.raises(RemoteFailed):
+        fit_remotely(use_case, [1], provider)
+    assert not any("--seed" in command for command in provider.commands)
     assert provider.ended == ["pod-small"]
 
 

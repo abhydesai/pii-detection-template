@@ -1,9 +1,12 @@
 """Fits a use case's predictor on a rented GPU, once per seed, and scores each fit."""
 
+import argparse
 import csv
 import hashlib
 import json
+import os
 import shlex
+import signal
 import statistics
 import subprocess
 import sys
@@ -13,8 +16,10 @@ from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from token_classification.command_line import run_and_print
 from token_classification.fit import read_part
 from token_classification.remote.provider import Provider, RemoteFailed
+from token_classification.remote.runpod import RunPod
 from token_classification.run_folder import create_run_folder, git_commit
 from token_classification.use_case import REPO_ROOT, InvalidSettings, load_use_case
 
@@ -122,6 +127,9 @@ def _copy_inputs(provider: Provider, pod: str, prepare_run: Path) -> None:
         " && git checkout --quiet --detach FETCH_HEAD"
         " && uv sync --frozen --no-dev --group train",
     )
+    # Without a GPU that works, the fit would run on the CPU until the time limit.
+    check = shlex.quote("import torch; torch.zeros(1).cuda()")
+    provider.run(pod, f"cd repo && uv run --no-sync python -c {check}")
 
 
 def _fit_seed(
@@ -213,3 +221,40 @@ def _git(*arguments: str) -> str:
     """Run git in the repo. The repo is known to be one, so a failure is not expected."""
     command = ["git", "-C", str(REPO_ROOT), *arguments]
     return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    """Run the fits at RunPod, print their run folder and return the exit code."""
+    parser = argparse.ArgumentParser(
+        prog="python -m token_classification.remote_fit", description=__doc__
+    )
+    parser.add_argument(
+        "--use-case", dest="use_case_folder", type=Path, required=True, metavar="FOLDER"
+    )
+    parser.add_argument("--seeds", type=_read_seeds, required=True, metavar="1,2,3")
+    return run_and_print(_fit_at_runpod, vars(parser.parse_args(arguments)))
+
+
+def _read_seeds(text: str) -> list[int]:
+    return [int(seed) for seed in text.split(",")]
+
+
+def _fit_at_runpod(use_case_folder: Path, seeds: Sequence[int]) -> Path:
+    key = os.environ.get("RUNPOD_API_KEY", "").strip()
+    # A key that a header cannot hold would be shown by the error about the header.
+    if not key or not key.isascii() or not key.isprintable():
+        raise InvalidSettings("RUNPOD_API_KEY is not set in the environment, or no key")
+    for number in (signal.SIGTERM, signal.SIGHUP):  # SIGHUP: the terminal was closed
+        signal.signal(number, _exit)
+    return fit_remotely(use_case_folder, seeds, RunPod(key))
+
+
+def _exit(number: int, _: object) -> None:
+    """Exit in the normal way, so the pod is ended, and let no second signal stop that."""
+    for other in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(other, signal.SIG_IGN)
+    sys.exit(128 + number)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

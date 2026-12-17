@@ -9,11 +9,13 @@ from pathlib import Path
 from token_classification.remote.provider import RemoteFailed
 from token_classification.use_case import RemoteSettings
 
-# Runs `uv run ... python ...` with the Python of the tests, and installs nothing.
+# Runs `uv run ... python ...` with the Python of the tests, and installs nothing. The
+# check of the GPU, the one `python -c`, passes.
 _UV = f"""#!/bin/sh
 [ "$1" = sync ] && exit 0
 while [ "$1" != python ]; do shift; done
 shift
+[ "$1" = -c ] && exit 0
 exec "{sys.executable}" "$@"
 """
 
