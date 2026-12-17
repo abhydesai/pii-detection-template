@@ -64,7 +64,8 @@ class _SettingsLoader(yaml.SafeLoader):
         """Return the mapping as written; PyYAML would keep the last of two equal keys.
 
         Keys are compared as they are read, so `1` and `01` are equal. They are checked
-        here, before a `<<` adds those of another mapping, which a written key may override.
+        here, before a `<<` adds those of another mapping, which a written key may
+        override.
         """
         node = super().compose_mapping_node(anchor)
         keys = [
