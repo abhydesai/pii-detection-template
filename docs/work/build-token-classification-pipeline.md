@@ -96,7 +96,7 @@ data files not counted.
 
 - [x] 5.1 The rules predictor and its three validators.
 - [x] 5.2 `join_predictors.py`.
-- [ ] 5.3 The Presidio predictor, then the GLiNER predictor.
+- [x] 5.3 The Presidio predictor, then the GLiNER predictor.
 
 **Stage 6: TAB**
 
@@ -172,7 +172,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 4 and steps 5.1 and 5.2 are done. Start at step 5.3.
+Stages 0 to 5 are done. Start at step 6.1.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each
