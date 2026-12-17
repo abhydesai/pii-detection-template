@@ -69,7 +69,7 @@ data files not counted.
 
 **Stage 3: the tagger**
 
-- [ ] 3.1 Spans to tags, the question pair, and the windows, with no model.
+- [x] 3.1 Spans to tags, the question pair, and the windows, with no model.
 - [ ] 3.2 Joining the windows' scores, tags to spans, and the span score, on made-up
       scores.
 - [ ] 3.3 Fit and load on a tiny model, the Fit command and `--trial`.
@@ -164,9 +164,8 @@ None.
 
 ## Notes for the next session
 
-Stages 0, 1 and 2 are done. Start at step 3.1.
+Stages 0, 1 and 2 and step 3.1 are done. Start at step 3.2.
 
-Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
-"Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with
-"Security alerts" ticked, and check that "Insights", "Community standards" ticks each
+Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
+repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each
 community file.
