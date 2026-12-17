@@ -37,8 +37,9 @@ predictor:
   through `phonenumbers`. A match that fails its validator is dropped.
 - A pattern can take in digits that follow a number, as in `4111 1111 1111 1111 12/27`. So
   when a match fails, its shorter ends are tried, the longest first, and then the search
-  goes on from the next word. An end or a start is never inside a run of letters and
-  digits.
+  goes on from the next word. These other ends and starts are never inside a run of
+  letters and digits. Where the first match starts and ends is up to the pattern, so write
+  `\b` at both its ends.
 - `phone` checks a number that starts with `+` and its country's code. A number written
   without them needs the rule's `region`, and is dropped when the rule has none. For
   several countries, write a rule for each.
@@ -51,7 +52,7 @@ predictor:
 
 ## Joining two predictors
 
-`join` in `token_classification/join_predictors.py` makes one predictor of several.
+`token_classification/join_predictors.py` makes one predictor of several.
 
 ```yaml
 predictor:
@@ -62,11 +63,13 @@ predictor:
       - {name: tagger, priority: 1, load: ..., settings: {...}, fit_run: ...}
 ```
 
+- A part's `load` and `fit_run` are paths from the repo's root. A part with no fit leaves
+  `fit_run` out. Predict takes no `--fit-run` for a join.
 - Each part predicts on its own. Where spans of two parts overlap, the span of the part
   with the higher priority is kept. Within one priority the higher score wins, then the
   longer span, then the earlier start. A span with no score comes after those with one.
 - The result follows the contract: no two spans overlap.
-- The same function settles overlapping spans inside one predictor's output, which
+- The same function, `join`, settles overlapping spans inside one predictor's output, which
   Presidio and GLiNER both produce.
 
 ## Presidio
