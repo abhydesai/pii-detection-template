@@ -101,8 +101,9 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   difference is a fault in the pipeline's scorer.
 - **Spans inside a word:** a predicted span that starts or ends inside a word has no equal
   in word tags. The script reports their number and counts each as a wrong span on both
-  sides. A few are expected, since the tagger takes `U.S.` as several words and the
-  dataset as one. A high number is a fault in the mapping from tokens to characters.
+  sides. Some are expected, since the tagger takes `UK-US` or `U.S.` as several words
+  and the dataset as one. The use case's `README.md` has their number for each seed. One
+  far higher is a fault in the mapping from tokens to characters.
 - **The target** is in the table below and in the use case's `README.md`, written before
   the paid run. The run passes when the mean over the seeds is at or above the lowest
   passing mean.

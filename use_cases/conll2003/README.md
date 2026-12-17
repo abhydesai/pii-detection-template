@@ -62,9 +62,10 @@ uv run python use_cases/conll2003/compare_with_seqeval.py \
 
 It prints both counts of each class and fails when they differ. `seqeval` counts tags of
 whole words, so a predicted span that starts or ends inside a word has no equal there. The
-script prints the number of such spans and counts each as a wrong span on both sides. A
-few are expected, since the tagger takes `U.S.` as several words and the dataset as one. A
-high number points to a fault in how tokens are mapped to characters.
+script prints the number of such spans and counts each as a wrong span on both sides. Some
+are expected, since the tagger takes `UK-US` or `U.S.` as several words and the dataset as
+one. The seeds' table below has their number. One far higher points to a fault in how
+tokens are mapped to characters.
 
 ## Results
 
@@ -72,15 +73,15 @@ The run passes. The mean micro F1 of the five seeds on the test set is 91.15, ab
 lowest passing mean of 90.88. The training code reproduces the published score within its
 margin.
 
-| Seed | Precision | Recall | Micro F1 |
-|---|---|---|---|
-| 1 | 90.41 | 91.96 | 91.18 |
-| 2 | 90.66 | 92.25 | 91.44 |
-| 3 | 90.24 | 91.87 | 91.05 |
-| 4 | 90.29 | 91.91 | 91.09 |
+| Seed | Precision | Recall | Micro F1 | Spans that start or end inside a word |
+|---|---|---|---|---|
+| 1 | 90.41 | 91.96 | 91.18 | 33 |
+| 2 | 90.66 | 92.25 | 91.44 | 37 |
+| 3 | 90.24 | 91.87 | 91.05 | 46 |
+| 4 | 90.29 | 91.91 | 91.09 | 38 |
 | 5 | 89.94 | 92.00 | 90.96 |
-| Mean | 90.31 | 92.00 | 91.15 |
-| Standard deviation | 0.26 | 0.15 | 0.18 |
+| Mean | 90.31 | 92.00 | 91.15 | 43 |
+| Standard deviation | 0.26 | 0.15 | 0.18 | 11 |
 
 The seeds are close to each other: the lowest is seed 5 with 90.96 and the highest is
 seed 2 with 91.44. Recall is above precision in every seed.
