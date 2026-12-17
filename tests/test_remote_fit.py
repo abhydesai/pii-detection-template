@@ -7,7 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +22,7 @@ from token_classification.remote.provider import RemoteFailed
 from token_classification.remote.stop_signals import exit_on_stop_signals
 from token_classification.remote_fit import fit_remotely
 from token_classification.trial import try_fit
-from token_classification.use_case import REPO_ROOT, InvalidSettings, RemoteSettings
+from token_classification.use_case import REPO_ROOT, InvalidSettings
 
 
 def commit_all(repo: Path, *options: str) -> None:
@@ -90,38 +90,24 @@ def move_to_another_commit(use_case: Path) -> None:
     commit_all(run_folder.REPO_ROOT, "--amend")
 
 
-def test_the_pod_gets_the_commit_of_the_trial_when_the_repo_moves_on_meanwhile(
-    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("moment", ["the checks", "the pod's start"])
+def test_every_run_has_the_commit_of_the_trial_when_the_repo_moves_on_meanwhile(
+    moment: str, use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     try_fit(use_case, prepare(use_case))
     tried = run_folder.git_commit()
-    create = provider.create
+    moves = (remote_fit, "read_part") if moment == "the checks" else (provider, "create")
+    step = getattr(*moves)
 
-    def move_and_create(settings: RemoteSettings) -> str:
+    def move_on_and_go_on(*arguments: Any) -> Any:
         move_to_another_commit(use_case)
-        return create(settings)
+        return step(*arguments)
 
-    monkeypatch.setattr(provider, "create", move_and_create)
+    monkeypatch.setattr(*moves, move_on_and_go_on)
     folder = fit_remotely(use_case, [1], provider)
     assert run_folder.git_commit() != tried
     for run in ("run.json", "seed-1/fit/run.json"):
         assert json.loads((folder / run).read_text("utf-8"))["git_commit"] == tried
-
-
-def test_no_pod_is_rented_when_the_commit_changes_after_the_trial_is_found(
-    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    try_fit(use_case, prepare(use_case))
-    read_part = remote_fit.read_part
-
-    def read_and_move(*arguments: Any) -> Sequence[Record]:
-        move_to_another_commit(use_case)
-        return read_part(*arguments)
-
-    monkeypatch.setattr(remote_fit, "read_part", read_and_move)
-    with pytest.raises(InvalidSettings, match="commit changed"):
-        fit_remotely(use_case, [1], provider)
-    assert not (provider.folder / "pod-small").exists() and not provider.ended
 
 
 def test_the_pod_is_ended_and_the_seeds_before_are_kept_after_a_failure(

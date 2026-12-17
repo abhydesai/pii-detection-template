@@ -139,9 +139,9 @@ def test_the_key_is_in_no_file(
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     provider = RunPod(_KEY)
     pod = provider.create(_CARD)
-    provider.run(pod, "env > environment.txt")
+    provider.run(pod, "echo done > there.txt")
     files = [path for path in tmp_path.rglob("*") if path.is_file()]
-    assert {"key.pub", "environment.txt"} <= {file.name for file in files}
+    assert {"key.pub", "there.txt"} <= {file.name for file in files}
     assert [file for file in files if _KEY.encode() in file.read_bytes()] == []
 
 
