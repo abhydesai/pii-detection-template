@@ -1,7 +1,7 @@
 [project]
-name = "token-classification-template"
+name = "pii-detection-template"
 version = "0"
-description = "A pipeline for token classification: a text in, spans with a class out."
+description = "A template for PII detection: a text in, spans of personal information out."
 requires-python = ">=3.12"
 readme = "README.md"
 license = "MIT"

@@ -8,8 +8,8 @@ from token_classification.records import Record, Span
 MARK = re.compile(r"\[([^|\]]+)\|([A-Z]+)\]")
 
 
-def read_people(folder: Path) -> dict[str, list[Record]]:
-    """Return the dataset's records by part, one file per part."""
+def read_people(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
+    """Return the dataset's records by part, one file per part. It keeps no file."""
     return {
         part: [
             read_marked_text(f"{part}-{number}", line)

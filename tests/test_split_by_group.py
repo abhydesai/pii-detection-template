@@ -4,6 +4,7 @@ import pytest
 
 from token_classification.records import InvalidRecord, Record
 from token_classification.split_by_group import split_by_group
+from token_classification.use_case import InvalidSettings
 
 SHARES = {"train": 0.8, "development": 0.1, "test": 0.1}
 # 60 groups of one to three records, and 20 records that are each their own group.
@@ -41,6 +42,18 @@ def test_one_text_in_two_parts_is_refused_and_in_one_group_is_not() -> None:
     assert grouped in parts.values()
 
 
+def test_a_record_with_no_group_is_not_put_in_a_group_named_as_its_id() -> None:
+    records = [Record("a", "One."), Record("b", "Two.", group="a")]
+    parts = split_by_group(records, {"train": 0.5, "test": 0.5}, seed=1)
+    assert [len(part) for part in parts.values()] == [1, 1]
+
+
+def test_every_part_gets_a_group_when_there_are_few() -> None:
+    records = [Record(str(n), f"Text {n}.") for n in range(6)]
+    parts = split_by_group(records, SHARES, seed=1)
+    assert [len(part) for part in parts.values()] == [4, 1, 1]
+
+
 def test_too_few_groups_to_fill_every_part_is_refused() -> None:
-    with pytest.raises(ValueError, match="no record for"):
+    with pytest.raises(InvalidSettings, match="2 groups are too few"):
         split_by_group([Record("a", "One."), Record("b", "Two.")], SHARES, seed=1)

@@ -29,11 +29,13 @@ def write_settings(folder: Path, changes: dict[str, Any]) -> Path:
     return folder
 
 
-def test_the_toy_use_case_loads_and_its_reader_returns_records_that_hold() -> None:
+def test_the_toy_use_case_loads_and_its_reader_returns_records_that_hold(
+    tmp_path: Path,
+) -> None:
     use_case = load_use_case(TOY)
     dataset = use_case.datasets[0]
 
-    parts = load_function(dataset.reader, TOY)(TOY / "data" / dataset.name)
+    parts = load_function(dataset.reader, TOY)(TOY / "data" / dataset.name, tmp_path)
 
     assert use_case.classes == ("PERSON", "PLACE")
     assert list(parts) == ["train", "development", "test"]
@@ -65,9 +67,11 @@ def test_a_label_written_twice_in_the_label_map_is_refused(tmp_path: Path) -> No
     [
         ("names: {1: A, 01: B}", "1"),
         ("names: {a: &a {x: 1}, b: &b {x: 2}, c: {<<: *a, <<: *b}}", "<<"),
+        ("names: {a: &a {x: 1, x: 2}, b: *a}", "x"),
+        ("names: {a: {<<: &a {x: 1, x: 2}}}", "x"),
     ],
 )
-def test_a_key_that_is_read_as_an_earlier_one_is_refused(
+def test_a_key_written_twice_in_a_nested_mapping_is_refused(
     added: str, key: str, tmp_path: Path
 ) -> None:
     settings = (TOY / "settings.yaml").read_text("utf-8")

@@ -55,7 +55,7 @@ data files not counted.
       `record_files.py`: the JSON Lines files. The record tests, with the awkward text.
 - [x] 1.2 `use_case.py`: the settings dataclasses, `load_use_case`, and loading a function
       from a file and a name. The toy use case in `tests/use_cases/toy/`.
-- [ ] 1.3 The run folder and `run.json`. The Prepare command: the label map, the official
+- [x] 1.3 The run folder and `run.json`. The Prepare command: the label map, the official
       split and the split by group, the download with its hash.
 
 **Stage 2: predict and evaluate, end to end**
@@ -141,9 +141,9 @@ costs money beyond the reviews.
 
 ## Answers to the start questions
 
-- The project's name in a title is "Token Classification Template". It is a command-line
+- The project's name in a title is "PII Detection Template". It is a command-line
   tool and a package.
-- The repo is public, under the MIT license, at `abhydesai/token-classification-template`,
+- The repo is public, under the MIT license, at `abhydesai/pii-detection-template`,
   and is marked as a template.
 - It is released in versions named by date, such as `2026-12-20`, with `.1`, `.2` for
   later ones on the same day. The first version is cut when the whole plan is built.
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stage 0 and steps 1.1 and 1.2 are done. Start at step 1.3.
+Stages 0 and 1 are done. Start at step 2.1.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
 "Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with

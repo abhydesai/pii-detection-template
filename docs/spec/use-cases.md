@@ -52,23 +52,29 @@ scorer: token_classification/scoring/exact_match.py:score
 - **`split`** of `official` keeps the dataset's own training, development and test parts.
   `by_group` splits by the records' groups with the dataset's `seed`, 1 when it gives
   none, and its `shares`, such as `{train: 0.8, development: 0.1, test: 0.1}`. It fails
-  when one text appears in two parts, or when a part gets no record.
+  when one text appears in two parts, or when there are fewer groups than parts.
 - **`source`** and **`sha256`** are both left out when a dataset is not downloaded. Its
   files are then put into `data/<name>/` by hand.
 
 ## Readers
 
 ```python
-def read_conll2003(folder: Path) -> dict[str, list[Record]]:
+def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
     """Return the dataset's records by part: train, development, test."""
 ```
 
-- A reader parses the dataset's own files from `data/<name>/`. Prepare downloads them from
-  `source` when they are missing and checks the hash. A reader never fetches anything.
+- A reader parses the dataset's own files from `folder`, which is `data/<name>/`. A reader
+  never fetches anything.
+- When that folder is missing, Prepare downloads the one file at `source` into it, and
+  unpacks it there when its name ends in `.zip`. It checks the file's hash on every run. A
+  file with another hash is refused.
 - A reader returns the dataset's own labels. Prepare applies the label map and then checks
   every record.
-- A reader may write files of its own into the prepare run, for a scorer of its use case
-  to read. The pipeline does not read them.
+- A reader may write files of its own into `run_folder`, the folder of the prepare run,
+  for a scorer of its use case to read. The pipeline does not read them.
+- The records of all the datasets go into the same three files. A dataset may leave a part
+  out, such as one that has a test part alone. The check for one text in two parts is made
+  within a dataset that is split by group, and not between datasets.
 
 ## CoNLL-2003
 
