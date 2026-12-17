@@ -1,0 +1,65 @@
+"""Creates the folder a command writes its results into, with what the run was."""
+
+import json
+import shutil
+import subprocess
+from collections.abc import Mapping, Sequence
+from datetime import datetime
+from importlib.metadata import distributions
+from pathlib import Path
+from typing import Any
+
+from token_classification.use_case import REPO_ROOT
+
+
+def create_run_folder(
+    use_case_folder: Path,
+    command: str,
+    name: str,
+    arguments: Mapping[str, Any],
+    read_from: Sequence[Path] = (),
+    seed: int | None = None,
+    now: datetime | None = None,
+) -> Path:
+    """Create `runs/<command>/<date>-<time>-<name>/` with its settings and `run.json`."""
+    stamp = (now or datetime.now()).strftime("%Y-%m-%d-%H%M%S")
+    folder = _create_new(use_case_folder / "runs" / command, f"{stamp}-{name}")
+    shutil.copyfile(use_case_folder / "settings.yaml", folder / "settings.yaml")
+    run = {
+        "command": command,
+        "arguments": dict(arguments),
+        "git_commit": _git_commit(),
+        "seed": seed,
+        "packages": {item.name: item.version for item in distributions()},
+        "read_from": [str(path) for path in read_from],
+    }
+    text = json.dumps(run, indent=2, default=str) + "\n"
+    (folder / "run.json").write_text(text, "utf-8")
+    return folder
+
+
+def _create_new(parent: Path, name: str) -> Path:
+    """Create a folder that did not exist, numbering the later ones of one second."""
+    parent.mkdir(parents=True, exist_ok=True)
+    number = 1
+    while True:
+        folder = parent / (name if number == 1 else f"{name}-{number}")
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            number += 1
+        else:
+            return folder
+
+
+def _git_commit() -> str | None:
+    """Return the commit the code is at, or `None` in a copy that is not a git repo.
+
+    This covers no git and no repo, the two usual ways it fails, and not every other.
+    """
+    command = ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return done.stdout.strip()
