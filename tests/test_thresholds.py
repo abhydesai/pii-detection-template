@@ -83,10 +83,10 @@ def test_a_fit_stores_its_thresholds_and_a_load_applies_them(
         "overlap_tokens": 4,
         "thresholds": True,
     }
-    seen = []
+    seen: list[Any] = []
 
     def choose_and_keep(*arguments: Any) -> dict[str, Threshold]:
-        seen.extend(arguments[1])
+        seen.extend(arguments)
         return {"PERSON": Threshold(2.0, 0.5, 0.4)}  # above any score
 
     fit(records, records[:8], settings, CLASSES, tmp_path / "real")
@@ -97,6 +97,8 @@ def test_a_fit_stores_its_thresholds_and_a_load_applies_them(
 
     monkeypatch.setattr(fit_module, "choose_thresholds", choose_and_keep)
     fit(records, records[:8], settings, CLASSES, tmp_path / "high")
-    assert "PERSON" in {span.label for spans in seen for span in spans}
+    development, predicted, _ = seen
+    assert development == records[:8]
+    assert "PERSON" in {span.label for spans in predicted for span in spans}
     predicted = load(tmp_path / "high", {}, CLASSES).predict(records[:8])
     assert {span.label for spans in predicted for span in spans} == {"PLACE"}

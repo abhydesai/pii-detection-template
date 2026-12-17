@@ -52,6 +52,7 @@ def test_a_tiny_encoder_learns_its_records_and_gives_them_back_after_a_load(
     assert best > 0.95
     assert len(fitted["epochs"]) == 25
     assert fitted["epochs"][-1]["loss"] < fitted["epochs"][0]["loss"] / 2
+    assert fitted["thresholds"] == {}  # unless the settings ask for them
     assert fitted["share_of_spans_the_tags_cannot_give_back"] == 0
 
     # The loaded predictor scores as the fit did.
