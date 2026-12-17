@@ -23,6 +23,12 @@ class Window:
     tokens: range
     counted: range
 
+    @property
+    def counted_positions(self) -> slice:
+        """Return where the input holds the tokens it counts."""
+        shift = self.text_position - self.tokens.start
+        return slice(self.counted.start + shift, self.counted.stop + shift)
+
 
 @dataclass(frozen=True)
 class EncodedRecord:

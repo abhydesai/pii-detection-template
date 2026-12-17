@@ -1,0 +1,104 @@
+"""The encoder's scores become spans, decoded once for the whole record."""
+
+import numpy as np
+import pytest
+
+from tests.tiny_tokenizers import KINDS, tiny_tokenizer
+from token_classification.records import Record, Span, check_spans
+from token_classification.tagger.scores_to_spans import (
+    join_window_scores,
+    scores_to_spans,
+)
+from token_classification.tagger.span_tags import tag_names, tag_tokens
+from token_classification.tagger.windows import RecordEncoder
+
+CLASSES = ["PERSON", "PLACE"]
+TAGS = tag_names(CLASSES)
+
+
+def scores_of(tags: list[str], high: float = 9.0) -> np.ndarray:
+    """Return made-up scores in which each token's tag is the highest."""
+    return high * np.eye(len(TAGS))[[TAGS.index(tag) for tag in tags]]
+
+
+def without_scores(spans: list[Span]) -> list[Span]:
+    return [Span(span.start, span.end, span.label) for span in spans]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("question", [None, "Who is named?"])
+def test_a_long_text_gives_back_its_spans_across_every_window_edge(
+    kind: str, question: str | None
+) -> None:
+    word = "Oslo Bergen "  # spans of two words, end to end, so every edge cuts one
+    text = "Ann  Lee, " + word * 60 + "\U0001f469‍\U0001f467 Café"
+    first = len("Ann  Lee, ")
+    places = [
+        Span(start, start + len(word) - 1, "PLACE")
+        for start in range(first, first + 60 * len(word), len(word))
+    ]
+    spans = [Span(0, 8, "PERSON"), *places, Span(len(text) - 5, len(text), "PLACE")]
+    encoded = RecordEncoder(tiny_tokenizer(kind), 40, 8).encode(
+        Record("a", text, question)
+    )
+    tags, lost = tag_tokens(text, spans, encoded.offsets)
+    assert lost == 0
+    assert len(encoded.windows) > 5
+
+    by_token = scores_of(tags)
+    window_scores = []
+    for window in encoded.windows:
+        # Padding, the question and the tokens another window counts all score wrongly.
+        scores = np.tile(scores_of(["B-PERSON"]), (40, 1))
+        counted = by_token[window.counted.start : window.counted.stop]
+        scores[window.counted_positions] = counted
+        window_scores.append(scores)
+    joined = join_window_scores(encoded, window_scores)
+    found = scores_to_spans(text, encoded.offsets, joined, TAGS)
+    assert without_scores(found) == spans
+
+
+@pytest.mark.parametrize(
+    ("tags", "spans"),
+    [
+        (["O", "I-PLACE", "I-PLACE"], [Span(4, 12, "PLACE")]),  # a stray I- starts one
+        (["B-PLACE", "I-PERSON", "O"], [Span(0, 3, "PLACE"), Span(4, 7, "PERSON")]),
+        (["B-PLACE", "B-PLACE", "O"], [Span(0, 3, "PLACE"), Span(4, 7, "PLACE")]),
+        (["I-PLACE", "O", "I-PLACE"], [Span(0, 3, "PLACE"), Span(8, 12, "PLACE")]),
+        (["O", "O", "O"], []),
+    ],
+)
+def test_tags_become_spans(tags: list[str], spans: list[Span]) -> None:
+    offsets = [(0, 3), (3, 7), (7, 12)]  # each with the space before its word
+    found = scores_to_spans("Ann Lee Oslo", offsets, scores_of(tags), TAGS)
+    assert without_scores(found) == spans
+
+
+def test_a_span_of_whitespace_alone_is_left_out() -> None:
+    offsets = [(0, 1), (1, 2), (2, 2), (3, 4)]
+    scores = scores_of(["O", "B-PLACE", "I-PLACE", "O"])
+    assert scores_to_spans("a  b", offsets, scores, TAGS) == []
+
+
+def test_tokens_of_one_character_do_not_give_overlapping_spans() -> None:
+    text = "\U0001f469Ann"
+    offsets = [(0, 1), (0, 1), (0, 1), (1, 4)]
+    scores = scores_of(["B-PLACE", "B-PLACE", "B-PERSON", "I-PERSON"])
+    found = scores_to_spans(text, offsets, scores, TAGS)
+    check_spans("a", text, found, CLASSES)
+    assert without_scores(found) == [Span(0, 1, "PLACE"), Span(1, 4, "PERSON")]
+
+
+def test_the_score_is_the_mean_probability_of_the_class_over_its_tokens() -> None:
+    # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
+    probabilities = np.array([[0.1, 0.6, 0.2, 0.1, 0.0], [0.4, 0.0, 0.5, 0.0, 0.1]])
+    scores = np.log(probabilities + 1e-12) + 3
+    (span,) = scores_to_spans("Ann Lee", [(0, 3), (4, 7)], scores, TAGS)
+    assert span.score == pytest.approx((0.8 + 0.5) / 2)
+
+
+def test_a_text_with_no_tokens_has_no_spans() -> None:
+    encoded = RecordEncoder(tiny_tokenizer("wordpiece"), 40, 8).encode(Record("a", " "))
+    window_scores = [np.zeros((2, len(TAGS)))]
+    joined = join_window_scores(encoded, window_scores)
+    assert scores_to_spans(" ", encoded.offsets, joined, TAGS) == []

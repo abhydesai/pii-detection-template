@@ -1,5 +1,6 @@
 """Turns the spans of a text into a BIO tag for each of its tokens."""
 
+import unicodedata
 from collections.abc import Sequence
 
 from token_classification.records import Span
@@ -36,16 +37,23 @@ def tag_tokens(
         tags.append(f"{'I' if before else 'B'}-{in_order[current].label}")
         covered[current] = (before[0] if before else start, end)
     lost = sum(
-        found is None or trim(text, *found) != (span.start, span.end)
+        found is None or settle_ends(text, *found) != (span.start, span.end)
         for span, found in zip(in_order, covered, strict=True)
     )
     return tags, lost
 
 
-def trim(text: str, start: int, end: int) -> tuple[int, int]:
-    """Return the stretch without the whitespace at its ends."""
+def settle_ends(text: str, start: int, end: int) -> tuple[int, int]:
+    """Return the stretch of some tokens as a span has it.
+
+    Whitespace at its ends is left out. An accent written as a character of its own is
+    taken in when it follows the last one, since some tokenizers join the two and give
+    only the first.
+    """
     while start < end and text[end - 1].isspace():
         end -= 1
     while start < end and text[start].isspace():
         start += 1
+    while start < end < len(text) and unicodedata.combining(text[end]):
+        end += 1
     return start, end

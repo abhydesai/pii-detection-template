@@ -67,9 +67,14 @@ A span across the edge of a window is therefore predicted whole.
   span of its class starts a new span.
 - A run of tokens with one class becomes a span from the first token's first character to
   the last token's last character. Whitespace at either end of the span is trimmed, since
-  some tokenizers count the space before a word as part of the token.
-- A span's score is the mean, over its tokens, of the probability of the span's class. It
-  ranks spans. It is not a calibrated probability.
+  some tokenizers count the space before a word as part of the token. An accent that is a
+  character of its own after the last one is taken in, since some tokenizers leave it out
+  of the token's characters.
+- Some tokenizers make several tokens of one character, such as an emoji. A span leaves
+  out the characters an earlier span holds, so two spans never overlap.
+- A span's score is the mean, over its tokens, of the probability of the span's class,
+  which is that of `B-` and `I-` together. It ranks spans. It is not a calibrated
+  probability.
 
 ## Thresholds
 
