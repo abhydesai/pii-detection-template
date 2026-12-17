@@ -23,7 +23,9 @@ jobs:
           file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -sSfL "$url/v${GITLEAKS_VERSION}/$file" | tar -xz gitleaks
           sudo mv gitleaks /usr/local/bin/gitleaks
-          gitleaks git --no-banner
+          # The last option adds what a merge commit itself changed, which git leaves out.
+          gitleaks git --no-banner \
+            --log-opts="--full-history --all --diff-merges=first-parent"
 
       - uses: actions/setup-node@v7
         with:

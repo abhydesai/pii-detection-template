@@ -30,33 +30,12 @@ up the equivalent checks and confirm the tools with the user.
 
 - Set the line length to 90 characters in Prettier and in ruff, to match
   `docs/agents/STANDARDS.md`.
-- Add `.gitleaks.toml` with gitleaks' default rules and the rule below. It flags a path
-  inside a person's home folder, on macOS, Linux and Windows, because such a path names
-  a person and their machine. Every gitleaks run in the commands, the hook and CI reads
-  this file.
-
-```toml
-# The secrets scan reads the working folder, so it would report the local keys file.
-# Git ignores that file, so it is left out of the scan.
-[extend]
-useDefault = true
-
-[[allowlists]]
-description = "The local keys file, which git ignores"
-paths = ['''^\.env$''']
-
-# The match reported is the folder's name, because gitleaks' default settings pass
-# over a match that is a whole path under `/home/`.
-[[rules]]
-id = "home-folder-path"
-description = "A path inside a person's home folder"
-regex = '''(?:^|[^A-Za-z0-9._-])(?:/Users/|/home/|[A-Za-z]:[\\/]+(?i:users)[\\/]+)([A-Za-z0-9._-]+)'''
-secretGroup = 1
-
-# Folders that tools write on each machine and git ignores hold such paths.
-[[rules.allowlists]]
-paths = ['''(?:^|/)(?:\.venv|\.ruff_cache|\.pytest_cache|__pycache__)/''']
-```
+- `.gitleaks.toml` holds gitleaks' default rules and a rule that flags a path inside a
+  person's home folder, on macOS, Linux and Windows, because such a path names a person
+  and their machine. The hook and CI read it when they scan commits.
+- `.gitleaks-folder.toml` adds one exception to it, for the local `.env`, which git
+  ignores. Only `npm run secrets`, which scans the working folder, reads it, so a `.env`
+  that is committed is reported.
 
 ## Hooks
 
@@ -79,8 +58,9 @@ Add `.github/workflows/ci.yaml` with one job named `check` that runs on every pu
 branch.
 
 - It checks out the full history, installs gitleaks and scans every commit first
-  (`gitleaks git`), so a leaked secret fails the run straight away, also one that a later
-  commit removed. A finding that has been dealt with is listed in `.gitleaksignore`.
+  (`gitleaks git`), with what each merge commit changed, so a leaked secret fails the run
+  straight away, also one that a later commit removed. A finding that has been dealt with
+  is listed in `.gitleaksignore`.
 - Then it installs Node, uv and Playwright's Chromium, and runs `npm run check`.
 - If the run fails, it uploads the Playwright report.
 - Add no secrets.
