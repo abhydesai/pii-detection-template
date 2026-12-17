@@ -1,5 +1,6 @@
 """Prepare turns the toy datasets into files of records, or writes none of them."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,10 @@ def test_the_parts_are_written_with_the_use_cases_classes(toy: Path) -> None:
     run_folder = prepare(toy)
 
     assert run_folder.parent == toy / "runs" / "prepare"
+    settings = (toy / "settings.yaml").read_bytes()
+    assert (run_folder / "settings.yaml").read_bytes() == settings
+    run = json.loads((run_folder / "run.json").read_text("utf-8"))
+    assert (run["command"], run["seed"]) == ("prepare", None)
     sizes = {p: len(read_records(run_folder / f"{p}.jsonl")) for p in ("train", "test")}
     assert sizes == {"train": 4, "test": 3}
     first, *_ = read_records(run_folder / "test.jsonl")
@@ -45,9 +50,9 @@ def test_a_split_by_group_spreads_all_the_records_over_the_parts(toy: Path) -> N
 def test_a_second_dataset_adds_to_the_parts_and_may_not_repeat_an_id(toy: Path) -> None:
     second = (
         "  - {name: more, reader: 'more.py:read', licence: Invented, split: official,"
-        " label_map: {}}\n\n# The predictor"
+        " label_map: {}}\n\npredictor:"
     )
-    change_settings(toy, "\n# The predictor", second)
+    change_settings(toy, "\npredictor:", second)
     (toy / "data" / "more").mkdir()
     reader = (
         "from token_classification.records import Record\n"

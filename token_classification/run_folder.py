@@ -3,7 +3,7 @@
 import json
 import shutil
 import subprocess
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from importlib.metadata import distributions
 from pathlib import Path
@@ -36,6 +36,22 @@ def create_run_folder(
     text = json.dumps(run, indent=2, default=str) + "\n"
     (folder / "run.json").write_text(text, "utf-8")
     return folder
+
+
+def find_run_folders(paths: Iterable[Path | None]) -> list[Path]:
+    """Return the run folders among the paths, or that hold them, each one once.
+
+    Only a path and the folder it is directly in are looked at, since a command writes the
+    files another one reads at the top of its run folder.
+    """
+    found = {
+        folder: None
+        for path in paths
+        if path is not None
+        for folder in (path, path.parent)
+        if (folder / "run.json").is_file()
+    }
+    return list(found)
 
 
 def _create_new(parent: Path, name: str) -> Path:

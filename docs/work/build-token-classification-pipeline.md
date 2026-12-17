@@ -17,7 +17,7 @@ needs a model builds a tiny one, with its tokenizer, from invented text.
 | Area | Cases |
 |---|---|
 | Records | Each rule of `docs/spec/contract.md` refuses the record that breaks it, with the record's id. An unlabelled record and a labelled record with no spans stay distinct through a write and a read. Offsets hold on text with combining marks, joined emoji, characters outside the basic plane, CRLF line ends, a no-break space and right-to-left text. |
-| Use cases | An unknown settings key is an error. A dataset label with no entry in the label map is an error. A split by group puts no group, and no identical text, in two parts. The toy use case runs all four commands with no file under `token_classification/` naming it. |
+| Use cases | An unknown settings key is an error. A dataset label with no entry in the label map is an error. A split by group puts no group of the dataset, and no identical text, in two parts. The toy use case runs all four commands with no file under `token_classification/` naming it. |
 | Commands | Each command writes a new run folder with its settings and `run.json`. Evaluate refuses predictions with a missing, an extra or a repeated id, and refuses an unlabelled record. Predict hands a predictor no labels. |
 | Exact match | Counts on hand-made cases: a match, a wrong class, a wrong edge, a missed span, an extra span. The same counts as `seqeval` on random spans over invented words. A ratio with nothing under it is `null`. Micro and macro totals. |
 | Character level | Counts on hand-made cases, and against a slow version that marks every character. Splitting one predicted span in two does not change the counts. |
@@ -60,7 +60,7 @@ data files not counted.
 
 **Stage 2: predict and evaluate, end to end**
 
-- [ ] 2.1 `predictor.py`: the two protocols and the loader. A predictor in the tests that
+- [x] 2.1 `predictor.py`: the two protocols and the loader. A predictor in the tests that
       looks spans up in a dictionary. The Predict command.
 - [ ] 2.2 `scoring/metrics.py`: the counts and the totals. `scoring/exact_match.py` with
       the `seqeval` test. The Evaluate command with its id checks.
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 and 1 are done. Start at step 2.1.
+Stages 0 and 1 and step 2.1 are done. Start at step 2.2.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
 "Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with

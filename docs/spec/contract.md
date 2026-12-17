@@ -67,12 +67,14 @@ class FittablePredictor(Predictor, Protocol):
 ```
 
 - A predictor reads a record's `text` and `question` only. Predict passes it records with
-  `spans` set to `None`, so it cannot read labels.
+  `spans` set to `None`, so it cannot read labels. `predict_spans` in `predict.py` does
+  this for every caller.
 - The spans a predictor returns follow rules 2 and 3 above. Predict checks them and fails
   with the record's id when they do not.
 - A predictor is made by a function the use case's settings name:
   `load(folder: Path | None, settings, classes) -> Predictor`. A predictor with no fit,
-  such as rules, is loaded with `folder` of `None`.
+  such as rules, is loaded with `folder` of `None`. The load function of a predictor that
+  needs a fit raises `InvalidSettings` for `None`, naming `--fit-run`.
 - A predictor that uses thresholds sets them on the development records during fit and
   writes them into its folder. Loading applies them. Evaluate never sets one.
 - What is inside a predictor does not show here: tokens, tags, windows and probabilities
@@ -103,7 +105,9 @@ have this shape raises `InvalidFile` with the file and the line's number.
 
 ## The commands
 
-`uv run python -m token_classification <command> --use-case <folder>` runs a command.
+`uv run python -m token_classification <command> --use-case <folder>` runs a command and
+prints its run folder. `predict` also takes `--records <file>` and, for a fitted
+predictor, `--fit-run <run folder>`.
 
 | Command | Reads | Writes into its run folder |
 |---|---|---|
