@@ -14,21 +14,32 @@ predictor:
     rules:
       - name: card_number
         label: CARD
-        pattern: '\b(?:\d[ -]?){13,19}\b'
+        pattern: '\b\d(?:[ -]?\d){12,18}\b'
         validator: luhn            # optional: a named check on the matched text
         score: 0.9                 # the score its spans carry
+      - name: phone
+        label: PHONE
+        pattern: '(?<![\w+])\+?\(?\d(?:[ ()-]{0,2}\d){6,14}\b'
+        validator: phone
+        region: GB                 # optional: the country of a number without a `+`
+        score: 0.6
 ```
 
 - A rule is a regular expression, the class its matches get, an optional validator and the
   score its spans carry.
 - A validator is a named function that takes the matched text and says whether it is well
   formed. Built: `luhn` for card numbers, `iban` through `python-stdnum`, and `phone`
-  through `phonenumbers`. A match that fails its validator is dropped.
+  through `phonenumbers`. A match that fails its validator is dropped, and no shorter
+  match is looked for inside it.
+- `phone` checks a number that starts with `+` and its country's code. A number written
+  without them needs the rule's `region`, and is dropped when the rule has none. For
+  several countries, write a rule for each.
 - A validator shows that a value is well formed, not that it is what the class says: one
   random string of digits in ten passes the card check. A rule's score says how far to
   trust it.
 - Where two rules match overlapping characters, the span with the higher score is kept,
-  then the longer one.
+  then the longer one, then the earlier start.
+- The validators' two libraries are in the dependency group `rules`.
 
 ## Joining two predictors
 
@@ -45,7 +56,7 @@ predictor:
 
 - Each part predicts on its own. Where spans of two parts overlap, the span of the part
   with the higher priority is kept. Within one priority the higher score wins, then the
-  longer span, then the earlier start.
+  longer span, then the earlier start. A span with no score comes after those with one.
 - The result follows the contract: no two spans overlap.
 - The same function settles overlapping spans inside one predictor's output, which
   Presidio and GLiNER both produce.
