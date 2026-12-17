@@ -67,9 +67,11 @@ def test_a_label_written_twice_in_the_label_map_is_refused(tmp_path: Path) -> No
     [
         ("names: {1: A, 01: B}", "1"),
         ("names: {a: &a {x: 1}, b: &b {x: 2}, c: {<<: *a, <<: *b}}", "<<"),
+        ("names: {a: &a {x: 1, x: 2}, b: *a}", "x"),
+        ("names: {a: {<<: &a {x: 1, x: 2}}}", "x"),
     ],
 )
-def test_a_key_that_is_read_as_an_earlier_one_is_refused(
+def test_a_key_written_twice_in_a_nested_mapping_is_refused(
     added: str, key: str, tmp_path: Path
 ) -> None:
     settings = (TOY / "settings.yaml").read_text("utf-8")

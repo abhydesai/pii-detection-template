@@ -122,8 +122,8 @@ Every command writes `runs/<command>/<date>-<time>-<name>/` under the use case f
 folder holds:
 
 - `settings.yaml`: the use case's settings as the command read them.
-- `run.json`: the command, its arguments, the git commit, the seed if it has one, the
-  versions of the installed packages, and the run folders it read from.
+- `run.json`: the command, its arguments, the git commit, the seed (`null` when the run
+  has none), the versions of the installed packages, and the run folders it read from.
 - The command's results, as in the table above.
 
 The seed of a split by group is the dataset's, in `settings.yaml`. A command that fails

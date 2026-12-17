@@ -48,6 +48,12 @@ def test_a_record_with_no_group_is_not_put_in_a_group_named_as_its_id() -> None:
     assert [len(part) for part in parts.values()] == [1, 1]
 
 
+def test_every_part_gets_a_group_when_there_are_few() -> None:
+    records = [Record(str(n), f"Text {n}.") for n in range(6)]
+    parts = split_by_group(records, SHARES, seed=1)
+    assert [len(part) for part in parts.values()] == [4, 1, 1]
+
+
 def test_too_few_groups_to_fill_every_part_is_refused() -> None:
-    with pytest.raises(InvalidSettings, match="no record for"):
+    with pytest.raises(InvalidSettings, match="2 groups are too few"):
         split_by_group([Record("a", "One."), Record("b", "Two.")], SHARES, seed=1)
