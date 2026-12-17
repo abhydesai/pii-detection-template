@@ -116,8 +116,9 @@ def test_the_scores_are_totals_over_the_annotators(tmp_path: Path) -> None:
 
     found = score(records, predictions, use_case, tmp_path).to_json()["benchmark"]
 
-    values = {name: measure["value"] for name, measure in found.items()}
-    assert values == {
+    # The two records are one document, which is drawn as one and so has no intervals.
+    assert set(found.pop("intervals").values()) == {None}
+    assert found == {
         "token_recall": 4 / 5,
         "mention_recall": 2 / 3,
         "direct_entity_recall": 1.0,
@@ -131,6 +132,23 @@ def test_the_scores_are_totals_over_the_annotators(tmp_path: Path) -> None:
         score(records, predictions, use_case, tmp_path / "elsewhere")
 
 
+@pytest.mark.parametrize(
+    ("mentions", "masked", "f1"),
+    [
+        ([mention("Oslo", "QUASI", "oslo")], [], 0),
+        ([], ["Oslo"], 0),
+        ([], [], None),
+    ],
+)
+def test_the_f1_is_null_only_with_nothing_to_mask_and_nothing_masked(
+    tmp_path: Path, mentions: list[dict], masked: list[str], f1: int | None
+) -> None:
+    write_lines(tmp_path / "annotations.jsonl", [{"id": "d", "mentions": mentions}])
+    given = ([Record("d", TEXT, spans=())], {"d": masks(*masked)})
+    found = score(*given, load_use_case(USE_CASE), tmp_path).to_json()["benchmark"]
+    assert found["token_f1"] == f1
+
+
 def test_a_measure_has_an_interval_and_the_f1_has_none(tmp_path: Path) -> None:
     names = [str(number) for number in range(20)]
     mentions = [mention("Oslo", "QUASI", "oslo")]
@@ -139,11 +157,12 @@ def test_a_measure_has_an_interval_and_the_f1_has_none(tmp_path: Path) -> None:
     records = [Record(name, TEXT, spans=()) for name in names]
     predictions = {name: masks("Oslo") if int(name) % 2 else [] for name in names}
     found = score(records, predictions, load_use_case(USE_CASE), tmp_path).to_json()
-    low, high = found["benchmark"]["quasi_entity_recall"]["interval"]
+    intervals = found["benchmark"]["intervals"]
+    low, high = intervals["quasi_entity_recall"]
     assert low < 0.5 < high
-    assert found["benchmark"]["token_precision"]["interval"] == (1, 1)
-    assert found["benchmark"]["direct_entity_recall"]["interval"] is None
-    assert "interval" not in found["benchmark"]["token_f1"]
+    assert intervals["token_precision"] == (1, 1)
+    assert intervals["direct_entity_recall"] is None
+    assert "token_f1" not in intervals
 
 
 def test_prepare_and_evaluate_run_with_the_settings_of_the_use_case(
@@ -184,7 +203,7 @@ def test_prepare_and_evaluate_run_with_the_settings_of_the_use_case(
     metrics = json.loads(
         (evaluate(folder, records_file, predictions) / "metrics.json").read_text("utf-8")
     )
-    assert metrics["benchmark"]["direct_entity_recall"]["value"] == 1
-    assert metrics["benchmark"]["quasi_entity_recall"]["value"] is None
+    assert metrics["benchmark"]["direct_entity_recall"] == 1
+    assert metrics["benchmark"]["quasi_entity_recall"] is None
     assert metrics["exact_match"]["micro"]["f1"] == 1
     assert metrics["character_level"]["micro"]["f1"] == 1

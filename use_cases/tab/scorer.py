@@ -31,8 +31,8 @@ MEASURES = (
 # left out.
 _FREE_CHARACTERS = frozenset(" ,.-;:/&()[]–'\" ’“”")
 _FREE_WORDS = re.compile(
-    r"\b(?:a|v|(?i:mr|mrs|ms|no|nr|about|of|and|or|but|nor|the|an|this|these|any|every|each"
-    r"|some|to|in|for|between|on|by|with|as|from|at|than|per|over|until|under|through"
+    r"\b(?:a|v|(?i:mr|mrs|ms|no|nr|about|of|and|or|but|nor|the|an|this|these|any|every"
+    r"|each|some|to|in|for|between|on|by|with|as|from|at|than|per|over|until|under|through"
     r"|into|during|against|before|within|towards|like|out|up|not))\b|(?<=['’])s\b"
 )
 
@@ -48,16 +48,12 @@ class TabMetrics:
     def to_json(self) -> dict[str, Any]:
         """Return what `metrics.json` holds."""
         values = {name: _ratio(name, counts) for name, counts in self.measures.items()}
-        measures: dict[str, Any] = {
-            name: {
-                "value": values[name],
-                "interval": self.intervals["classes", name, _kind(name)],
-            }
-            for name in self.measures
+        f1 = _f1(values["token_precision"], values["token_recall"])
+        intervals = {
+            name: self.intervals["classes", name, _kind(name)] for name in self.measures
         }
-        f1 = _harmonic_mean(values["token_precision"], values["token_recall"])
         return {
-            "benchmark": measures | {"token_f1": {"value": f1}},
+            "benchmark": {**values, "token_f1": f1, "intervals": intervals},
             **{name: metrics.to_json() for name, metrics in self.general.items()},
         }
 
@@ -172,7 +168,10 @@ def _ratio(measure: str, counts: Counts) -> float | None:
     return counts.ratios()[_kind(measure)]
 
 
-def _harmonic_mean(first: float | None, second: float | None) -> float | None:
-    if first is None or second is None:
+def _f1(precision: float | None, recall: float | None) -> float | None:
+    """Return the harmonic mean, which is 0 when one of the two has nothing under it."""
+    if precision is None and recall is None:
         return None
-    return 2 * first * second / (first + second) if first + second else 0.0
+    if not precision or not recall:
+        return 0.0
+    return 2 * precision * recall / (precision + recall)
