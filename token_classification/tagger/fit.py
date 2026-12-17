@@ -20,6 +20,7 @@ from transformers import (
     set_seed,
 )
 
+from token_classification.predict import predict_spans
 from token_classification.records import InvalidRecord, Record
 from token_classification.scoring.exact_match import count
 from token_classification.scoring.metrics import Counts
@@ -125,7 +126,8 @@ def fit(
         tagger = Tagger(
             load_torch_model(folder), tokenizer.backend_tokenizer, chosen, classes
         )
-        thresholds = choose_thresholds(development, tagger.predict(development), classes)
+        predicted = predict_spans(tagger, development, classes)
+        thresholds = choose_thresholds(development, predicted, classes)
     spans = sum(len(record.spans or ()) for record in train)
     fitted = {
         "classes": list(classes),
