@@ -1,12 +1,11 @@
 """A tiny encoder learns invented records, and is saved, loaded and run."""
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 import pytest
-import torch
-from transformers import training_args
 
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 from token_classification.predict import predict_spans
@@ -16,13 +15,7 @@ from token_classification.tagger.fit import fit
 from token_classification.tagger.predictor import load
 from token_classification.use_case import InvalidSettings
 
-
-@pytest.fixture(autouse=True)
-def on_a_cpu(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run on the CPU on every machine, so the numbers do not depend on its card."""
-    monkeypatch.setattr(training_args, "is_torch_mps_available", lambda: False)
-    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+pytestmark = pytest.mark.usefixtures("on_a_cpu")
 
 
 @pytest.fixture
@@ -33,6 +26,7 @@ def settings(tmp_path: Path) -> dict[str, Any]:
         "epochs": 25,
         "learning_rate": 0.01,
         "batch_size": 4,
+        "seed": 1,
         "window_tokens": 24,
         "overlap_tokens": 4,
     }
@@ -50,9 +44,10 @@ def test_a_tiny_encoder_learns_its_records_and_gives_them_back_after_a_load(
 ) -> None:
     records = invented_records(question)
     folder = tmp_path / "predictor"
-    fit(records, records, settings, CLASSES, folder)
+    losses = fit(records, records, settings, CLASSES, folder)
 
     fitted = json.loads((folder / "tagger.json").read_text("utf-8"))
+    assert losses == [epoch["loss"] for epoch in fitted["epochs"]]
     best = max(epoch["development_f1"] for epoch in fitted["epochs"])
     assert best > 0.95
     assert len(fitted["epochs"]) == 25
@@ -93,6 +88,27 @@ def test_the_epoch_with_the_best_development_score_is_the_one_saved(
         fit(records, records[:4], settings, CLASSES, tmp_path / name)
         weights.append((tmp_path / name / "model.safetensors").read_bytes())
     assert weights[0] != weights[1]
+
+
+def test_a_training_whose_loss_is_no_number_fails_and_writes_no_predictor(
+    settings: dict[str, Any], tmp_path: Path
+) -> None:
+    records = invented_records()
+    settings.update(epochs=2, learning_rate=1e30)
+    with pytest.raises(InvalidSettings, match="the loss of epoch . is (nan|inf)"):
+        fit(records, records[:4], settings, CLASSES, tmp_path / "predictor")
+    assert not (tmp_path / "predictor").exists()
+
+
+def test_a_blank_training_record_is_left_out(
+    settings: dict[str, Any], tmp_path: Path
+) -> None:
+    records = [*invented_records()[:4], Record("blank", " \n", spans=())]
+    settings.update(epochs=2, batch_size=1)
+    losses = fit(records, records, settings, CLASSES, tmp_path / "predictor")
+    assert all(math.isfinite(loss) for loss in losses)
+    with pytest.raises(InvalidSettings, match="no text to learn from"):
+        fit(records[-1:], records, settings, CLASSES, tmp_path / "other")
 
 
 def test_records_it_cannot_learn_from_are_refused(

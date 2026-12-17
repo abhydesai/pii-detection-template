@@ -51,10 +51,13 @@ def fit(
     settings: Mapping[str, Any],
     classes: Sequence[str],
     folder: Path,
-) -> None:
+) -> list[float]:
     """Train on the records, keep the best epoch on development, and write the folder.
 
-    This refuses records it cannot learn from and a window the encoder has no room for.
+    It returns the mean training loss of each epoch.
+
+    This refuses records it cannot learn from, a window the encoder has no room for and a
+    training whose loss is no finite number, which writes no predictor.
     What else can be wrong with a checkpoint is left to `transformers` to say.
     """
     chosen = read_tagger_settings(settings)
@@ -73,6 +76,10 @@ def fit(
         tokenizer.backend_tokenizer, chosen.window_tokens, chosen.overlap_tokens
     )
     examples, lost = _make_examples(train, encoder, tags)
+    # A batch without one tag has no loss, as of a blank text, which has no tokens.
+    examples = [each for each in examples if set(each.labels) != {_NOT_IN_THE_LOSS}]
+    if not examples:
+        raise InvalidSettings("the training records have no text to learn from")
     encoded = [encoder.encode(record) for record in development]
     set_seed(chosen.seed)  # the tagging head starts from random weights
     model = AutoModelForTokenClassification.from_pretrained(
@@ -106,18 +113,21 @@ def fit(
             compute_metrics=score,
         )
         trainer.train()
+        epochs = _epochs(trainer.state.log_history)
+        _check_losses([epoch["loss"] for epoch in epochs])
         model.save_pretrained(folder)
     tokenizer.save_pretrained(folder)
     spans = sum(len(record.spans or ()) for record in train)
     fitted = {
         "classes": list(classes),
         "settings": asdict(chosen),
-        "epochs": _epochs(trainer.state.log_history),
+        "epochs": epochs,
         "train_spans": spans,
         "share_of_spans_the_tags_cannot_give_back": lost / spans if spans else None,
     }
     text = json.dumps(fitted, indent=2) + "\n"
     (folder / "tagger.json").write_text(text, "utf-8")
+    return [epoch["loss"] for epoch in epochs]
 
 
 def _check_records(records: Sequence[Record], part: str) -> None:
@@ -134,6 +144,14 @@ def _check_window(settings: TaggerSettings, longest: float) -> None:
             f"window_tokens is {settings.window_tokens}, and {settings.encoder} takes "
             f"{longest}"
         )
+
+
+def _check_losses(losses: Sequence[float]) -> None:
+    for number, loss in enumerate(losses, start=1):
+        if not math.isfinite(loss):
+            raise InvalidSettings(
+                f"the loss of epoch {number} is {loss}; try a lower learning_rate"
+            )
 
 
 def _make_examples(
@@ -166,6 +184,7 @@ def _training_arguments(settings: TaggerSettings, checkpoints: str) -> TrainingA
         eval_strategy="epoch",
         save_strategy="epoch",
         logging_strategy="epoch",
+        logging_nan_inf_filter=False,  # else a loss that is no number is logged as 0
         load_best_model_at_end=True,
         metric_for_best_model="f1",
         save_total_limit=1,

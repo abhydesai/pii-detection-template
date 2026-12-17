@@ -16,9 +16,9 @@ class TaggerSettings:
     epochs: int
     learning_rate: float
     batch_size: int  # in windows
+    seed: int
     window_tokens: int = 512  # the longest input, special tokens included
     overlap_tokens: int = 128  # text tokens shared by two neighbouring windows
-    seed: int = 1
 
 
 def read_tagger_settings(settings: Mapping[str, Any]) -> TaggerSettings:

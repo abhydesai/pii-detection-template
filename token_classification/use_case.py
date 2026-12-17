@@ -39,9 +39,10 @@ class DatasetSettings:
 
 @dataclass(frozen=True)
 class PredictorSettings:
-    """The function that loads the predictor, and the settings it is given."""
+    """The functions that fit and load the predictor, and the settings they get."""
 
     load: str
+    fit: str | None = None  # None: the predictor has no fit, as rules have none
     settings: dict[str, Any] = field(default_factory=dict)
 
 

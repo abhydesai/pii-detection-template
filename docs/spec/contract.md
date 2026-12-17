@@ -61,8 +61,11 @@ class Fit(Protocol):  # of a predictor that is trained before it is loaded
         settings: Mapping[str, Any],
         classes: Sequence[str],
         folder: Path,
-    ) -> None:
-        """Train on the records and write everything a load needs into the folder."""
+    ) -> Sequence[float]:
+        """Train on the records and write everything a load needs into the folder.
+
+        Returns the training loss of each epoch, or an empty list for a fit without one.
+        """
 ```
 
 - A predictor reads a record's `text` and `question` only. Predict passes it records with
@@ -74,6 +77,8 @@ class Fit(Protocol):  # of a predictor that is trained before it is loaded
   `load(folder: Path | None, settings, classes) -> Predictor`. A predictor with no fit,
   such as rules, is loaded with `folder` of `None`. The load function of a predictor that
   needs a fit raises `InvalidSettings` for `None`, naming `--fit-run`.
+- A predictor that is trained first has a fit function too, named by `predictor.fit`. A
+  use case whose predictor has none leaves the key out, and the Fit command refuses it.
 - A predictor that uses thresholds sets them on the development records during fit and
   writes them into its folder. Loading applies them. Evaluate never sets one.
 - What is inside a predictor does not show here: tokens, tags, windows and probabilities
@@ -105,29 +110,32 @@ have this shape raises `InvalidFile` with the file and the line's number.
 ## The commands
 
 `uv run python -m token_classification <command> --use-case <folder>` runs a command and
-prints its run folder. `predict` also takes `--records <file>` and, for a fitted
-predictor, `--fit-run <run folder>`. `evaluate` takes `--records <file>` and
-`--predictions <file>`.
+prints its run folder. `fit` takes `--prepare-run <run folder>`, and `--trial` for the
+trial described in [training-runs.md](training-runs.md). `predict` takes
+`--records <file>` and, for a fitted predictor, `--fit-run <run folder>`. `evaluate` takes
+`--records <file>` and `--predictions <file>`.
 
 | Command | Reads | Writes into its run folder |
 |---|---|---|
 | `prepare` | The use case's datasets, through its readers | `train.jsonl`, `development.jsonl`, `test.jsonl`, and any file a reader keeps beside them |
 | `fit` | `train.jsonl` and `development.jsonl` of a prepare run | `predictor/`, the folder the predictor loads from |
+| `fit --trial` | The same | The records it took, the files a reader kept, `predictor/`, and `trial.json` when the trial passed |
 | `predict` | A file of records and, for a fitted predictor, a fit run | `predictions.jsonl` |
 | `evaluate` | A file of labelled records and a `predictions.jsonl` | `metrics.json` and `errors.jsonl` |
 
 - `evaluate` refuses predictions whose ids are missing, extra or repeated against the
   records. A record with no prediction is an error, never an empty prediction.
-- `evaluate` refuses a record that is unlabelled.
+- `evaluate` and `fit` refuse a record that is unlabelled.
 
 ## The run folder
 
-Every command writes `runs/<command>/<date>-<time>-<name>/` under the use case folder. The
-folder holds:
+Every command writes `runs/<command>/<date>-<time>-<name>/` under the use case folder, with
+`trial` as the command of a trial. The folder holds:
 
 - `settings.yaml`: the use case's settings as the command read them.
-- `run.json`: the command, its arguments, the git commit, the seed (`null` when the run
-  has none), the versions of the installed packages, and the run folders it read from.
+- `run.json`: the command, its arguments, the git commit, the seed (the `seed` in the
+  settings of the predictor that is fitted, `null` when the run has none), the versions
+  of the installed packages, and the run folders it read from.
 - The command's results, as in the table above.
 
 The seed of a split by group is the dataset's, in `settings.yaml`. A command that fails
