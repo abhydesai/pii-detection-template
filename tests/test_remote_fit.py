@@ -21,7 +21,7 @@ from token_classification.remote.provider import RemoteFailed
 from token_classification.remote.stop_signals import exit_on_stop_signals
 from token_classification.remote_fit import fit_remotely
 from token_classification.trial import try_fit
-from token_classification.use_case import REPO_ROOT, InvalidSettings
+from token_classification.use_case import REPO_ROOT, InvalidSettings, RemoteSettings
 
 
 def commit_all(repo: Path) -> None:
@@ -80,6 +80,25 @@ def test_each_seed_is_fitted_scored_and_copied_back(
     assert float(micro["standard deviation"]) == 0
     assert not list(folder.rglob("*.tar"))
     assert provider.ended == ["pod-small"]
+
+
+def test_the_pod_gets_the_commit_of_the_trial_when_the_repo_has_moved_on(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    tried = run_folder.git_commit()
+    create = provider.create
+
+    def commit_meanwhile(settings: RemoteSettings) -> str:
+        (use_case / "new.txt").write_text("new", "utf-8")
+        commit_all(run_folder.REPO_ROOT)
+        return create(settings)
+
+    monkeypatch.setattr(provider, "create", commit_meanwhile)
+    folder = fit_remotely(use_case, [1], provider)
+    assert run_folder.git_commit() != tried
+    fitted = json.loads((folder / "seed-1/fit/run.json").read_text("utf-8"))
+    assert fitted["git_commit"] == tried
 
 
 def test_the_pod_is_ended_and_the_seeds_before_are_kept_after_a_failure(

@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -116,10 +117,11 @@ class RunPod:
                 pod = self._find(name)
             self.end(pod)
         except RemoteFailed as error:
-            print(
-                f"a pod named {name} may still run, so end it at RunPod: {error}",
-                file=sys.stderr,
-            )
+            with suppress(OSError):  # the terminal may be closed
+                print(
+                    f"a pod named {name} may still run, so end it at RunPod: {error}",
+                    file=sys.stderr,
+                )
 
     def _find(self, name: str) -> str:
         """Return the id of the pod, looking again for one that is not listed yet."""
@@ -207,10 +209,11 @@ class RunPod:
                 return json.loads(response.read() or "null")
         except urllib.error.HTTPError as error:
             try:
-                answer = error.read().decode(errors="replace")[:1000]
+                answer = error.read().decode(errors="replace")
             except (OSError, http.client.HTTPException):
                 answer = "its answer broke off"
-            answer = answer.replace(self._key, "<the key>")
+            # Cut only after the key is out, since a part of it would not be found.
+            answer = answer.replace(self._key, "<the key>")[:1000]
             raise RemoteFailed(
                 f"RunPod refused {method} {path} with {error.code}: {answer}"
             ) from error

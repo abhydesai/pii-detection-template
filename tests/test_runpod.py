@@ -2,6 +2,8 @@
 
 import io
 import json
+import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -131,6 +133,26 @@ def test_a_pod_is_asked_for_that_deletes_itself_after_the_hours(api: MadeUpApi) 
     assert pod["env"] == {"PUBLIC_KEY": "public\n"}
 
 
+def test_the_key_is_in_no_file(
+    api: MadeUpApi, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    provider = RunPod(_KEY)
+    pod = provider.create(_CARD)
+    provider.run(pod, "env > environment.txt")
+    files = [path for path in tmp_path.rglob("*") if path.is_file()]
+    assert {"key.pub", "environment.txt"} <= {file.name for file in files}
+    assert [file for file in files if _KEY.encode() in file.read_bytes()] == []
+
+
+def test_an_error_that_is_cut_short_holds_no_part_of_the_key(api: MadeUpApi) -> None:
+    body = io.BytesIO(("x" * 995 + _KEY).encode())
+    api.fail["POST"] = [http_error(400, body)]
+    with pytest.raises(RemoteFailed) as error:
+        RunPod(_KEY).create(_CARD)
+    assert _KEY[:5] not in str(error.value)
+
+
 def test_the_key_is_only_in_the_header_that_no_other_address_gets(
     api: MadeUpApi, capfd: pytest.CaptureFixture
 ) -> None:
@@ -215,3 +237,20 @@ def test_a_pod_that_may_still_run_is_named_when_its_creation_failed(
         RunPod(_KEY).create(_CARD)
     (pod,) = api.pods.values()
     assert f"{pod['name']} may still run" in capsys.readouterr().err
+
+
+def test_the_first_error_is_raised_when_nothing_can_be_printed_any_more(
+    api: MadeUpApi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class ClosedTerminal:
+        def write(self, text: str) -> None:
+            raise BrokenPipeError
+
+    def lose_the_terminal(_: float) -> None:
+        monkeypatch.setattr(sys, "stderr", ClosedTerminal())
+        raise RemoteFailed("the wait stopped")
+
+    api.fail["DELETE"] = [OSError("no network") for _ in range(5)]
+    monkeypatch.setattr(time, "sleep", lose_the_terminal)
+    with pytest.raises(RemoteFailed, match="the wait stopped"):
+        RunPod(_KEY).create(_CARD)
