@@ -110,6 +110,13 @@ def test_a_stray_tag_starts_a_span_of_a_class_named_o() -> None:
     assert without_scores(found) == [Span(0, 3, "O")]
 
 
+def test_the_name_of_a_class_does_not_change_where_its_spans_end() -> None:
+    scores = 9.0 * np.eye(3)[[1, 2]]
+    for name in ("", "O", "B-I"):
+        found = scores_to_spans("Ann Lee", [(0, 3), (4, 7)], scores, tag_names([name]))
+        assert without_scores(found) == [Span(0, 7, name)]
+
+
 def test_the_score_is_the_mean_probability_of_the_class_over_its_tokens() -> None:
     # The columns are O, B-PERSON, I-PERSON, B-PLACE, I-PLACE.
     probabilities = np.array([[0.1, 0.6, 0.2, 0.1, 0.0], [0.4, 0.0, 0.5, 0.0, 0.1]])
