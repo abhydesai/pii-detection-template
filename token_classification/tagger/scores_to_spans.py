@@ -47,7 +47,7 @@ def scores_to_spans(
             runs[-1][1].append(token)
         elif prefix != "O":
             runs.append((label, [token]))
-        previous = label or None
+        previous = None if prefix == "O" else label
     spans: list[Span] = []
     for label, tokens in runs:
         # Several tokens can stand for one character, such as an emoji. What an earlier
