@@ -100,7 +100,7 @@ data files not counted.
 
 **Stage 6: TAB**
 
-- [ ] 6.1 The TAB use case: its reader with the annotations file and its settings. Then
+- [x] 6.1 The TAB use case: its reader with the annotations file and its settings. Then
       its scorer with the benchmark's measures, and its `README.md` with the target copied
       from the paper. The pull requests change nothing under `token_classification/`.
 - [ ] 6.2 The run. The trial, then the training on a rented GPU with
@@ -172,7 +172,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 5 are done. Start at step 6.1.
+Stages 0 to 5 and step 6.1 are done. Start at step 6.2.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

@@ -24,4 +24,4 @@ predictor:
     batch_size: 1
     seed: 1
 
-scorer: token_classification/scoring/exact_match.py:score
+scorer: scorer.py:score
