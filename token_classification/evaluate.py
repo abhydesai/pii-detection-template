@@ -54,7 +54,11 @@ def _match(
     predictions: Sequence[tuple[str, tuple[Span, ...]]],
     classes: Sequence[str],
 ) -> Mapping[str, tuple[Span, ...]]:
-    """Return the spans by record id, refusing ids that are not the records' own."""
+    """Return the spans by record id, refusing predictions made for other records.
+
+    This covers ids that differ, and spans that do not fit the records' texts. It cannot
+    tell a text that changed when the ids are the same and the spans still fit.
+    """
     ids = Counter(record_id for record_id, _ in predictions)
     expected = {record.id for record in records}
     problems = {
@@ -69,5 +73,8 @@ def _match(
             )
     by_id = dict(predictions)
     for record in records:
-        check_spans(record.id, record.text, by_id[record.id], classes)
+        try:
+            check_spans(record.id, record.text, by_id[record.id], classes)
+        except InvalidRecord as error:
+            raise InvalidPredictions(f"in the predictions, {error}") from error
     return by_id

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from seqeval.metrics import classification_report
+from seqeval.metrics.sequence_labeling import get_entities
 
 from token_classification.records import Record, Span
 from token_classification.scoring.exact_match import count, score
@@ -92,6 +93,11 @@ def test_the_scores_equal_those_of_seqeval_on_random_spans() -> None:
                 [predicted for _, (predicted, _) in sentences],
                 output_dict=True,
             )
+        for name, counts in totals.items():
+            # The report alone cannot tell this number when no span is right.
+            predicted_tags = [tags for _, (tags, _) in sentences]
+            theirs = sum(entity[0] == name for entity in get_entities(predicted_tags))
+            assert counts.true_positives + counts.false_positives == theirs
         ours = {**totals, "micro avg": Metrics(totals).micro()}
         for name, counts in ours.items():
             theirs = report.get(name)

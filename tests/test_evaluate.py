@@ -61,17 +61,15 @@ def test_predictions_with_other_ids_than_the_records_are_refused(
     assert not (toy / "runs").exists()
 
 
-@pytest.mark.parametrize(
-    ("record", "predicted", "problem"),
-    [
-        (Record("a", "Ann left."), (), "'a': it is unlabelled"),
-        (Record("a", "Ann", spans=()), (Span(0, 9, "PERSON"),), "outside the text"),
-    ],
-)
-def test_an_unlabelled_record_and_a_span_outside_its_text_are_refused(
-    record: Record, predicted: tuple[Span, ...], problem: str, toy: Path
-) -> None:
-    write_records(toy / "records.jsonl", [record])
-    write_predictions(toy / "predictions.jsonl", [("a", predicted)])
-    with pytest.raises(InvalidRecord, match=problem):
+def test_an_unlabelled_record_is_refused(toy: Path) -> None:
+    write_records(toy / "records.jsonl", [Record("a", "Ann left.")])
+    write_predictions(toy / "predictions.jsonl", [("a", ())])
+    with pytest.raises(InvalidRecord, match="'a': it is unlabelled"):
+        evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")
+
+
+def test_a_predicted_span_outside_the_text_is_named_as_a_prediction(toy: Path) -> None:
+    write_records(toy / "records.jsonl", [Record("a", "Ann", spans=())])
+    write_predictions(toy / "predictions.jsonl", [("a", (Span(0, 9, "PERSON"),))])
+    with pytest.raises(InvalidPredictions, match="in the predictions, .*outside"):
         evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")

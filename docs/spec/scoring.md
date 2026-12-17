@@ -16,6 +16,8 @@ def score(
 ```
 
 - A scorer gets whole records, so it can read the text and the group.
+- Evaluate passes a scorer labelled records only, so a script that calls one refuses
+  unlabelled records itself.
 - `records_folder` is the folder of the file of records. For a file that Prepare wrote it
   is the prepare run, so a scorer finds there any file its reader kept.
 - A scorer changes neither the records nor the predictions.
