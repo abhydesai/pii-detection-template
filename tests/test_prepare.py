@@ -45,9 +45,9 @@ def test_a_split_by_group_spreads_all_the_records_over_the_parts(toy: Path) -> N
 def test_a_second_dataset_adds_to_the_parts_and_may_not_repeat_an_id(toy: Path) -> None:
     second = (
         "  - {name: more, reader: 'more.py:read', licence: Invented, split: official,"
-        " label_map: {}}\n\n# The predictor"
+        " label_map: {}}\n\npredictor:"
     )
-    change_settings(toy, "\n# The predictor", second)
+    change_settings(toy, "\npredictor:", second)
     (toy / "data" / "more").mkdir()
     reader = (
         "from token_classification.records import Record\n"

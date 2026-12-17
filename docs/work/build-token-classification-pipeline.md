@@ -60,7 +60,7 @@ data files not counted.
 
 **Stage 2: predict and evaluate, end to end**
 
-- [ ] 2.1 `predictor.py`: the two protocols and the loader. A predictor in the tests that
+- [x] 2.1 `predictor.py`: the two protocols and the loader. A predictor in the tests that
       looks spans up in a dictionary. The Predict command.
 - [ ] 2.2 `scoring/metrics.py`: the counts and the totals. `scoring/exact_match.py` with
       the `seqeval` test. The Evaluate command with its id checks.
@@ -164,7 +164,7 @@ None.
 
 ## Notes for the next session
 
-Stages 0 and 1 are done. Start at step 2.1.
+Stages 0 and 1 and step 2.1 are done. Start at step 2.2.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
 "Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with

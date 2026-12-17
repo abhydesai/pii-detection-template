@@ -10,10 +10,10 @@ datasets:
     split: official
     label_map: {NAME: PERSON, CITY: PLACE, PET: drop}
 
-# The predictor and the scorer below come with the Predict and Evaluate commands.
 predictor:
   load: predictor.py:load
   settings:
     words: {Ann: PERSON, Bo: PERSON, Oslo: PLACE, Rome: PLACE}
 
+# The scorer comes with the Evaluate command.
 scorer: token_classification/scoring/exact_match.py:score
