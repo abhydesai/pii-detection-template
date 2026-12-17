@@ -28,7 +28,7 @@ def create_run_folder(
     run = {
         "command": command,
         "arguments": dict(arguments),
-        "git_commit": _git_commit(),
+        "git_commit": git_commit(),
         "seed": seed,
         "packages": {item.name: item.version for item in distributions()},
         "read_from": [str(path) for path in read_from],
@@ -72,7 +72,7 @@ def _create_new(parent: Path, name: str) -> Path:
             return folder
 
 
-def _git_commit() -> str | None:
+def git_commit() -> str | None:
     """Return the commit the code is at, or `None` in a copy that is not a git repo.
 
     This covers no git and no repo, the two usual ways it fails, and not every other.

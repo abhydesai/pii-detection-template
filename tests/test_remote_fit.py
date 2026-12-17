@@ -1,0 +1,153 @@
+"""A remote fit brings back each seed's runs, and ends its pod on every way out."""
+
+import csv
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests.local_provider import LocalProvider
+from token_classification import remote_fit, run_folder
+from token_classification.prepare import prepare
+from token_classification.remote.provider import RemoteFailed
+from token_classification.remote_fit import fit_remotely
+from token_classification.trial import try_fit
+from token_classification.use_case import REPO_ROOT, InvalidSettings
+
+
+def commit_all(repo: Path) -> None:
+    for command in (["add", "-A"], ["commit", "--quiet", "--message", "Change"]):
+        author = ["-c", "user.name=Test", "-c", "user.email=test@example.org"]
+        unsigned = ["-c", "commit.gpgsign=false"]
+        subprocess.run(["git", "-C", repo, *author, *unsigned, *command], check=True)
+
+
+@pytest.fixture
+def use_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Return the toy use case in a small git repo of its own, with a card to rent."""
+    repo = tmp_path / "repo"
+    ignore = shutil.ignore_patterns("__pycache__", "runs")
+    for folder in ("token_classification", "tests/use_cases/toy"):
+        shutil.copytree(REPO_ROOT / folder, repo / folder, ignore=ignore)
+    (repo / ".gitignore").write_text("runs/\n__pycache__/\n", "utf-8")
+    toy = repo / "tests" / "use_cases" / "toy"
+    with (toy / "settings.yaml").open("a", encoding="utf-8") as settings:
+        settings.write("remote: {card: small, hours: 1}\n")
+    subprocess.run(["git", "init", "--quiet", repo], check=True)
+    commit_all(repo)
+    for module in (remote_fit, run_folder):
+        monkeypatch.setattr(module, "REPO_ROOT", repo)
+    return toy
+
+
+@pytest.fixture
+def provider(tmp_path: Path) -> LocalProvider:
+    return LocalProvider(tmp_path / "pods")
+
+
+def test_each_seed_is_fitted_scored_and_copied_back(
+    use_case: Path, provider: LocalProvider
+) -> None:
+    prepare_run = prepare(use_case)
+    trial = try_fit(use_case, prepare_run)
+
+    folder = fit_remotely(use_case, [3, 1], provider)
+
+    run = json.loads((folder / "run.json").read_text("utf-8"))
+    assert run["read_from"] == [str(trial), str(prepare_run)]
+    for seed in (3, 1):
+        fit_run = folder / f"seed-{seed}" / "fit"
+        assert (fit_run / "predictor" / "words.json").is_file()
+        fitted = json.loads((fit_run / "run.json").read_text("utf-8"))
+        assert (fitted["seed"], fitted["git_commit"]) == (seed, run["git_commit"])
+        assert (folder / f"seed-{seed}" / "predict" / "predictions.jsonl").is_file()
+    metrics = json.loads((folder / "seed-1/evaluate/metrics.json").read_text("utf-8"))
+    with (folder / "seeds.csv").open(encoding="utf-8", newline="") as file:
+        rows = {row["score"]: row for row in csv.DictReader(file)}
+    micro = rows["micro.f1"]
+    assert micro["seed 3"] == micro["seed 1"] == str(metrics["micro"]["f1"])
+    assert float(micro["mean"]) == pytest.approx(metrics["micro"]["f1"])
+    assert float(micro["standard deviation"]) == 0
+    assert not list(folder.glob("*.tar"))
+    assert provider.ended == ["pod-small"]
+
+
+def test_the_pod_is_ended_and_the_seeds_before_are_kept_after_a_failure(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    run = provider.run
+
+    def fail_at_seed_2(pod: str, command: str) -> str:
+        return run(pod, "exit 1" if "--seed 2" in command else command)
+
+    monkeypatch.setattr(provider, "run", fail_at_seed_2)
+    with pytest.raises(RemoteFailed):
+        fit_remotely(use_case, [1, 2], provider)
+    assert provider.ended == ["pod-small"]
+    (folder,) = (use_case / "runs" / "remote-fit").iterdir()
+    assert (folder / "seed-1" / "fit" / "predictor" / "words.json").is_file()
+    header = (folder / "seeds.csv").read_text("utf-8").splitlines()[0]
+    assert header == "score,seed 1,mean,standard deviation"
+
+
+def test_the_pod_is_ended_after_an_interrupt(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+
+    def interrupt(*_: object) -> str:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(provider, "run", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
+def test_a_copy_with_another_hash_stops_the_run(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    monkeypatch.setattr(
+        provider, "copy_from", lambda pod, remote, file: file.write_bytes(b"cut")
+    )
+    with pytest.raises(RemoteFailed, match="seed-1 is not the same"):
+        fit_remotely(use_case, [1, 2], provider)
+    assert not any("--seed 2" in command for command in provider.commands)
+    assert provider.ended == ["pod-small"]
+
+
+def test_no_pod_is_made_without_a_trial_at_the_commit(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(provider, "create", lambda _: pytest.fail("a pod was made"))
+    prepare_run = prepare(use_case)
+    with pytest.raises(InvalidSettings, match="no trial of this use case has passed"):
+        fit_remotely(use_case, [1], provider)
+    try_fit(use_case, prepare_run)
+    (use_case / "new.txt").touch()
+    with pytest.raises(InvalidSettings, match="not committed"):
+        fit_remotely(use_case, [1], provider)
+    commit_all(use_case)
+    with pytest.raises(InvalidSettings, match="no trial of this use case has passed"):
+        fit_remotely(use_case, [1], provider)
+    try_fit(use_case, prepare_run)
+    shutil.rmtree(prepare_run)
+    with pytest.raises(InvalidSettings, match="prepare run of the trial .* is gone"):
+        fit_remotely(use_case, [1], provider)
+
+
+@pytest.mark.parametrize("seeds", [[], [1, 1], [-1]])
+def test_seeds_that_cannot_be_run_are_refused(
+    seeds: list[int], toy: Path, provider: LocalProvider
+) -> None:
+    with pytest.raises(InvalidSettings, match="seeds must hold"):
+        fit_remotely(toy, seeds, provider)
+
+
+def test_a_use_case_without_a_card_is_refused(toy: Path, provider: LocalProvider) -> None:
+    with pytest.raises(InvalidSettings, match="remote is not set"):
+        fit_remotely(toy, [1], provider)

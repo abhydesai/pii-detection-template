@@ -1,6 +1,7 @@
 """The Fit command: trains the predictor a use case names and writes its folder."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from token_classification.predictor import Fit
@@ -15,9 +16,16 @@ from token_classification.use_case import (
 )
 
 
-def fit(use_case_folder: Path, prepare_run: Path) -> Path:
-    """Fit on the training and development records, and return the run folder."""
+def fit(use_case_folder: Path, prepare_run: Path, seed: int | None = None) -> Path:
+    """Fit on the training and development records, and return the run folder.
+
+    A `seed` takes the place of the one in the predictor's settings.
+    """
     use_case = load_use_case(use_case_folder)
+    if seed is not None:
+        settings = {**use_case.predictor.settings, "seed": seed}
+        predictor = replace(use_case.predictor, settings=settings)
+        use_case = replace(use_case, predictor=predictor)
     fit_predictor = load_fit(use_case, use_case_folder)
     train = read_part(prepare_run, "train", use_case)
     development = read_part(prepare_run, "development", use_case)

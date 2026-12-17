@@ -29,11 +29,13 @@ two epochs for its trial. A paid run starts only after its trial has passed.
 `uv run python -m token_classification.remote_fit --use-case <folder> --seeds 1,2,3,4,5`
 does the following.
 
-1. Checks that the trial has passed for this use case at this git commit.
+1. Checks that the trial has passed for this use case at this git commit, and that the repo
+   has no change that is not committed. The prepare run is the one the trial used.
 2. Creates one pod at RunPod with the card and the time limit the settings give.
 3. Copies to it the repo at the current commit, `uv.lock` and the prepare run.
 4. Runs the fit there once per seed, then Predict and Evaluate on the test records.
-5. Copies each fit run and its metrics back and checks the copies against their hashes.
+5. Copies the three run folders of a seed back as soon as the seed is done, and checks the
+   copy against its hash on the pod. A copy with another hash stops the run.
 6. Ends the pod.
 
 Rules, each with a test against a made-up provider:
@@ -50,10 +52,23 @@ The provider is behind a small interface, `create`, `run`, `copy_to`, `copy_from
 `end`, in `remote/provider.py`. `remote/runpod.py` is the built one. The tests use a local
 one that runs the commands in a folder on the same machine.
 
+The use case's settings name the card and the hours after which the pod ends itself:
+
+```yaml
+remote:
+  card: "..."     # as the provider names it
+  hours: 3
+```
+
 ## What a training run reports
 
-For a run on several seeds, `remote_fit` writes one table: each seed's test scores, and
-their mean and standard deviation. The use case's target is compared with the mean.
+The run folder is under `runs/remote-fit/`. It holds `seed-<seed>/` for each seed, with
+its `fit/`, `predict/` and `evaluate/`. Predict and the export take `seed-<seed>/fit/` as
+their `--fit-run`.
+
+`seeds.csv` is one table: each number of the seeds' `metrics.json`, and its mean and
+standard deviation over the seeds. The use case's target is compared with the mean. The
+table is written again after each seed, so a run that fails has the seeds before it.
 
 ## Cost
 
