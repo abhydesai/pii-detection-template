@@ -38,6 +38,10 @@ class InvalidRecord(ValueError):
         self.record_id = record_id
 
 
+class InvalidPredictions(ValueError):
+    """Predictions that do not go with the records they were made for."""
+
+
 def check_record(record: Record, classes: Collection[str], has_question: bool) -> None:
     """Raise `InvalidRecord` when the record breaks a rule of the contract."""
     if has_question and not (record.question or "").strip():

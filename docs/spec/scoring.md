@@ -10,13 +10,16 @@ def score(
     records: Sequence[Record],
     predictions: Mapping[str, Sequence[Span]],
     use_case: UseCase,
-    run_folder: Path,
+    records_folder: Path,
 ) -> Metrics:
     """Score the predictions against the records' spans."""
 ```
 
-- A scorer gets whole records, so it can read the text, the group and any file its reader
-  kept in the prepare run.
+- A scorer gets whole records, so it can read the text and the group.
+- Evaluate passes a scorer labelled records only, so a script that calls one refuses
+  unlabelled records itself.
+- `records_folder` is the folder of the file of records. For a file that Prepare wrote it
+  is the prepare run, so a scorer finds there any file its reader kept.
 - A scorer changes neither the records nor the predictions.
 - `Metrics` holds, for each class and over all classes: the counts of true positives,
   false positives and false negatives, and precision, recall and F1. It is written to

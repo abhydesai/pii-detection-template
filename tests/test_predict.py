@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 
 from token_classification.__main__ import main
-from token_classification.predict import InvalidPredictions, predict, predict_spans
+from token_classification.predict import predict, predict_spans
 from token_classification.prepare import prepare
 from token_classification.record_files import read_predictions, write_records
-from token_classification.records import InvalidRecord, Record, Span
+from token_classification.records import InvalidPredictions, InvalidRecord, Record, Span
+from token_classification.use_case import InvalidSettings
 
 RECORDS = [Record("a", "Ann left.", spans=(Span(0, 3, "PERSON"),)), Record("b", "Hm.")]
 
@@ -40,6 +41,10 @@ def test_a_prepared_file_is_predicted_in_its_order(toy: Path) -> None:
     ]
     run = json.loads((run_folder / "run.json").read_text("utf-8"))
     assert run["read_from"] == [str(prepare_run)]
+    assert (run["command"], run["seed"]) == ("predict", None)
+    assert run["arguments"]["fit_run"] is None
+    settings = (toy / "settings.yaml").read_bytes()
+    assert (run_folder / "settings.yaml").read_bytes() == settings
 
 
 def test_a_file_of_unlabelled_records_is_predicted(toy: Path) -> None:
@@ -51,7 +56,10 @@ def test_a_file_of_unlabelled_records_is_predicted(toy: Path) -> None:
 
 def test_a_fitted_predictor_is_loaded_from_the_folder_of_its_fit_run(toy: Path) -> None:
     loads_words = (
-        "\n\ndef load_fitted(folder, settings, classes):\n"
+        "\n\nfrom token_classification.use_case import InvalidSettings\n"
+        "def load_fitted(folder, settings, classes):\n"
+        "    if folder is None:\n"
+        "        raise InvalidSettings('give the run folder of a fit as --fit-run')\n"
         "    return DictionaryPredictor({(folder / 'word.txt').read_text(): 'PERSON'})\n"
     )
     with (toy / "predictor.py").open("a", encoding="utf-8") as file:
@@ -72,6 +80,8 @@ def test_a_fitted_predictor_is_loaded_from_the_folder_of_its_fit_run(toy: Path) 
     assert read_predictions(run_folder / "predictions.jsonl") == expected
     run = json.loads((run_folder / "run.json").read_text("utf-8"))
     assert run["read_from"] == [str(fit_run)]
+    with pytest.raises(InvalidSettings, match="--fit-run"):
+        predict(toy, toy / "new.jsonl")
 
 
 def test_the_predictor_is_given_no_labels() -> None:
@@ -86,6 +96,12 @@ def test_the_predictor_is_given_no_labels() -> None:
 def test_a_span_outside_its_text_is_refused_with_the_records_id() -> None:
     predictor = FixedPredictor([[], [Span(0, 9, "PERSON")]])
     with pytest.raises(InvalidRecord, match="'b'.*outside the text"):
+        predict_spans(predictor, RECORDS, ["PERSON"])
+
+
+def test_a_score_that_is_no_number_is_refused_with_the_records_id() -> None:
+    predictor = FixedPredictor([[], [Span(0, 2, "PERSON", float("nan"))]])
+    with pytest.raises(InvalidRecord, match="'b'.*score"):
         predict_spans(predictor, RECORDS, ["PERSON"])
 
 
@@ -106,5 +122,5 @@ def test_the_command_takes_the_records_and_names_a_fit_run_without_a_predictor(
     assert "has no folder named predictor" in capsys.readouterr().err
 
     # The run folder in place of the file in it, which is an easy slip.
-    assert main([*command[:-1], str(toy)]) == 1
+    assert main([*command[:-1], str(prepare(toy))]) == 1
     assert capsys.readouterr().err.startswith("error: ")

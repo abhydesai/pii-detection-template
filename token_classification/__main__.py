@@ -6,10 +6,11 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from token_classification.download import DownloadFailed
-from token_classification.predict import InvalidPredictions, predict
+from token_classification.evaluate import evaluate
+from token_classification.predict import predict
 from token_classification.prepare import prepare
 from token_classification.record_files import InvalidFile
-from token_classification.records import InvalidRecord
+from token_classification.records import InvalidPredictions, InvalidRecord
 from token_classification.use_case import InvalidSettings
 
 # What the usual mistakes in the settings, the data or a path raise. Their messages say
@@ -46,15 +47,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     add("prepare", prepare, "Write a use case's datasets as files of records.")
     command = add("predict", predict, "Write a predictor's spans for a file of records.")
-    command.add_argument(
-        "--records", dest="records_file", type=Path, required=True, metavar="FILE"
-    )
+    _add_file(command, "records")
     command.add_argument(
         "--fit-run",
         type=Path,
         metavar="FOLDER",
         help="the run folder of the fit that made the predictor, if it has one",
     )
+    command = add("evaluate", evaluate, "Score predictions against labelled records.")
+    _add_file(command, "records")
+    _add_file(command, "predictions")
 
     given = vars(parser.parse_args(arguments))
     run = given.pop("run")
@@ -66,6 +68,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
     print(run_folder)
     return 0
+
+
+def _add_file(command: argparse.ArgumentParser, name: str) -> None:
+    command.add_argument(
+        f"--{name}", dest=f"{name}_file", type=Path, required=True, metavar="FILE"
+    )
 
 
 if __name__ == "__main__":

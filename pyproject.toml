@@ -9,7 +9,7 @@ license = "MIT"
 dependencies = ["pyyaml"]
 
 [dependency-groups]
-dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "seqeval", "ty"]
 
 [build-system]
 requires = ["hatchling"]

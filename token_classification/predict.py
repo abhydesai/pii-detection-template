@@ -1,18 +1,22 @@
 """The Predict command: writes a predictor's spans for a file of records."""
 
+import math
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
 from token_classification.predictor import Predictor, load_predictor
 from token_classification.record_files import read_records, write_predictions
-from token_classification.records import Record, Span, check_records, check_spans
+from token_classification.records import (
+    InvalidPredictions,
+    InvalidRecord,
+    Record,
+    Span,
+    check_records,
+    check_spans,
+)
 from token_classification.run_folder import create_run_folder, find_run_folders
 from token_classification.use_case import load_use_case
-
-
-class InvalidPredictions(ValueError):
-    """Predictions that do not go with the records they were made for."""
 
 
 def predict(
@@ -61,4 +65,10 @@ def predict_spans(
         )
     for record, spans in zip(records, predictions, strict=True):
         check_spans(record.id, record.text, spans, classes)
+        if any(
+            span.score is not None and not math.isfinite(span.score) for span in spans
+        ):
+            raise InvalidRecord(
+                record.id, "a predicted span has a score that is no number"
+            )
     return predictions

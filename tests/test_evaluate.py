@@ -1,0 +1,75 @@
+"""Evaluate scores predictions only when they go with the records, one for one."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from token_classification.__main__ import main
+from token_classification.evaluate import evaluate
+from token_classification.record_files import write_predictions, write_records
+from token_classification.records import InvalidPredictions, InvalidRecord, Record, Span
+
+ANN = Span(0, 3, "PERSON")
+
+
+def test_the_toy_use_case_is_prepared_predicted_and_scored(
+    toy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def run(command: str, *arguments: str) -> Path:
+        assert main([command, "--use-case", str(toy), *arguments]) == 0
+        return Path(capsys.readouterr().out.strip())
+
+    prepare_run = run("prepare")
+    records = ["--records", str(prepare_run / "test.jsonl")]
+    predict_run = run("predict", *records)
+    predictions = ["--predictions", str(predict_run / "predictions.jsonl")]
+    evaluate_run = run("evaluate", *records, *predictions)
+
+    metrics = json.loads((evaluate_run / "metrics.json").read_text("utf-8"))
+    # The dictionary does not know the name Cy, the one miss among five spans.
+    assert metrics["micro"] == {
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": pytest.approx(8 / 9),
+    }
+    assert metrics["classes"]["PLACE"]["f1"] == 1.0
+    assert metrics["macro"]["recall"] == pytest.approx((2 / 3 + 1) / 2)
+    read_from = json.loads((evaluate_run / "run.json").read_text("utf-8"))["read_from"]
+    assert read_from == [str(prepare_run), str(predict_run)]
+
+
+@pytest.mark.parametrize(
+    ("predictions", "problem"),
+    [
+        ([("a", ())], "1 ids of the predictions are missing, such as 'b'"),
+        ([("a", ()), ("b", ()), ("c", ())], "have no record, such as 'c'"),
+        ([("a", ()), ("b", ()), ("a", ())], "are repeated, such as 'a'"),
+    ],
+)
+def test_predictions_with_other_ids_than_the_records_are_refused(
+    predictions: list[tuple[str, tuple[Span, ...]]], problem: str, toy: Path
+) -> None:
+    records = [Record("a", "Ann left.", spans=(ANN,)), Record("b", "Hm.", spans=())]
+    write_records(toy / "records.jsonl", records)
+    write_predictions(toy / "predictions.jsonl", predictions)
+    with pytest.raises(InvalidPredictions, match=problem):
+        evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")
+    assert not (toy / "runs").exists()
+
+
+def test_an_unlabelled_record_is_refused(toy: Path) -> None:
+    write_records(toy / "records.jsonl", [Record("a", "Ann left.")])
+    write_predictions(toy / "predictions.jsonl", [("a", ())])
+    with pytest.raises(InvalidRecord, match="'a': it is unlabelled"):
+        evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")
+
+
+def test_a_predicted_span_outside_the_text_is_named_as_a_prediction(toy: Path) -> None:
+    write_records(toy / "records.jsonl", [Record("a", "Ann", spans=())])
+    write_predictions(toy / "predictions.jsonl", [("a", (Span(0, 9, "PERSON"),))])
+    with pytest.raises(InvalidPredictions, match="in the predictions, .*outside"):
+        evaluate(toy, toy / "records.jsonl", toy / "predictions.jsonl")
