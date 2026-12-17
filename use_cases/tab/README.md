@@ -18,9 +18,9 @@ table 8, with the token F1 worked out here from the recall and the precision:
 |---|---|---|---|
 | 0.876 token F1 on the test set | 3 | None | 0.876 |
 
-The run passes when the mean of the seeds' token F1 is 0.876 or higher. The target was
-written before the run. The four other scores are reported beside the paper's and decide
-nothing.
+The run passes when the mean of the seeds' token F1 is 0.876 or higher, with the mean not
+rounded. The target was written before the run. The four other scores are reported beside
+the paper's and decide nothing.
 
 The test is on the F1 because the paper trains for recall: a token to mask that is missed
 costs ten times as much in its loss as one masked without need. The tagger here has no such
@@ -62,7 +62,7 @@ the two general scorers' results under `exact_match` and `character_level`.
 | `direct_entity_recall` | The share of the direct identifiers, such as a name or a case number, with every mention masked |
 | `quasi_entity_recall` | The same for quasi identifiers, such as a date or a place |
 | `token_precision` | The share of the masked words that the annotator masked too |
-| `token_f1` | The harmonic mean of the token recall and the token precision |
+| `token_f1` | The harmonic mean of the token recall and the token precision, and 0 when nothing is masked |
 
 - The two recalls at the top count every annotation of a person, place or other entity of
   which at least one annotation is to be masked, as the benchmark's code does.
