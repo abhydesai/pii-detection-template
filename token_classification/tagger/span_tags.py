@@ -46,14 +46,13 @@ def tag_tokens(
 def settle_ends(text: str, start: int, end: int) -> tuple[int, int]:
     """Return the stretch of some tokens as a span has it.
 
-    Whitespace at its ends is left out. An accent written as a character of its own is
-    taken in when it follows the last one, since some tokenizers join the two and give
-    only the first.
+    Whitespace at its ends is left out. The marks on the last character, such as an accent
+    or a vowel sign, are taken in, since some tokenizers leave them out.
     """
     while start < end and text[end - 1].isspace():
         end -= 1
     while start < end and text[start].isspace():
         start += 1
-    while start < end < len(text) and unicodedata.combining(text[end]):
+    while start < end < len(text) and unicodedata.category(text[end]) == "Mn":
         end += 1
     return start, end
