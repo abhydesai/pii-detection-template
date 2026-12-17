@@ -4,7 +4,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
+import onnxruntime
 import pytest
 import yaml
 from transformers import DistilBertConfig, DistilBertForTokenClassification
@@ -18,6 +20,7 @@ from token_classification.tagger import export as export_module
 from token_classification.tagger.export import export, main
 from token_classification.tagger.fit import fit
 from token_classification.tagger.onnx_model import load_onnx_model
+from token_classification.tagger.timing import time_prediction
 from token_classification.tagger.torch_model import load_torch_model
 from token_classification.tagger.windows import Window
 from token_classification.use_case import InvalidSettings
@@ -97,6 +100,32 @@ def test_the_exported_tagger_gives_the_same_spans_without_torch(
         for name in ("8-bit", "full")
     ]
     assert sizes[0] < sizes[1]
+
+
+def test_the_timing_takes_an_export_and_the_number_of_threads(
+    toy: Path, fit_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    records = toy / "development.jsonl"
+    with pytest.raises(InvalidSettings, match="has no exported predictor"):
+        time_prediction(toy, fit_run, records)
+    exported = export(toy, fit_run, records) / "8-bit"
+    with pytest.raises(InvalidSettings, match="threads must be 1 or more"):
+        time_prediction(toy, exported, records, threads=0)
+
+    threads = []
+    session = onnxruntime.InferenceSession
+
+    def open_session(file: Path, options: Any, **others: Any) -> Any:
+        threads.append(options.intra_op_num_threads)
+        return session(file, options, **others)
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", open_session)
+    run_folder = time_prediction(toy, exported, records, threads=2)
+
+    assert threads == [2]
+    report = json.loads((run_folder / "timing.json").read_text("utf-8"))
+    assert report["threads"] == 2
+    assert sum(group["records"] for group in report["by_characters"].values()) == 20
 
 
 def test_an_export_that_gives_other_spans_fails(
