@@ -25,7 +25,8 @@ the first, and the predictor saves, loads and predicts. Its scores mean nothing.
 
 The trial's run folder is under `runs/trial/`. It gets `trial.json`, with the losses and
 the two Evaluate runs, only when the trial has passed. A fit that has a loss needs at
-least two epochs for its trial. A full run starts only after its trial has passed.
+least two epochs for its trial. Run it before each full run, so that a fault shows before
+the long fit. The Fit command does not check that this was done. The scripts below do.
 
 ## The runs behind the published scores
 

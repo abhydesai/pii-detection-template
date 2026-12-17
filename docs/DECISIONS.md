@@ -112,4 +112,6 @@ built.
 - The scripts and their tests stay in the repo, since an update of the template runs them
   again for the published scores. The card and the hours are options of the script and no
   longer in a use case's settings.
+- This narrows the entry of 2026-12-16 on real training runs: it is how this project makes
+  its published scores, not a part of the template.
 - Rejected or not built: a remote fit command in the package.

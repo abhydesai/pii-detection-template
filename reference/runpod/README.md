@@ -1,8 +1,9 @@
 # Fits on a rented GPU at RunPod
 
-These scripts fit a use case's predictor on a GPU rented at [RunPod](https://www.runpod.io),
-once per seed, and score each fit. The published scores of this repo's use cases are
-produced with them. They are kept so that an update of the template can run them again.
+These scripts fit a use case's predictor on a GPU rented at
+[RunPod](https://www.runpod.io), once per seed, and score each fit. The published scores
+of this repo's use cases are produced with them. They are kept so that an update of the
+template can run them again.
 
 They are not part of the pipeline, and nothing under `token_classification/` uses them.
 To train your own predictor, run the Fit command on any machine with a GPU.
@@ -49,14 +50,15 @@ Each has a test against a made-up provider:
   or a run folder.
 
 The provider is behind a small interface, `create`, `run`, `copy_to`, `copy_from` and
-`end`, in `provider.py`. `runpod.py` is the built one. The tests use a local one that runs the commands in a folder on the same machine.
+`end`, in `provider.py`. `runpod.py` is the built one. The tests use a local one that runs
+the commands in a folder on the same machine.
 
 At RunPod, the pod runs the public image of `uv` on Debian and is reached with `ssh` and
-`scp`, which your machine must have. The ssh key is made for the one run. The
-pod's only command waits for the hours to pass, and RunPod deletes the pod when that
-command ends. Your machine has to stay awake and connected during the run: when
-the connection is lost for about five minutes, the run fails and the pod is ended. The
-seeds copied back before that are kept.
+`scp`, which your machine must have. The ssh key is made for the one run. The pod's only
+command waits for the hours to pass, and RunPod deletes the pod when that command ends.
+Your machine has to stay awake and connected during the run: when the connection is lost
+for about five minutes, the run fails and the pod is ended. The seeds copied back before
+that are kept.
 
 ## What it writes
 
