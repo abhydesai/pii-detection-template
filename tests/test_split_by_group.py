@@ -54,6 +54,15 @@ def test_every_part_gets_a_group_when_there_are_few() -> None:
     assert [len(part) for part in parts.values()] == [4, 1, 1]
 
 
+def test_a_large_group_stays_whole_when_the_last_groups_fill_the_parts() -> None:
+    large = [Record(f"large-{n}", f"Text {n}.", group="large") for n in range(3)]
+    records = [*large, Record("b", "Two."), Record("c", "Three.")]
+    for seed in range(6):
+        parts = split_by_group(records, SHARES, seed)
+        assert sorted(len(part) for part in parts.values()) == [1, 1, 3]
+        assert large in parts.values()
+
+
 def test_too_few_groups_to_fill_every_part_is_refused() -> None:
     with pytest.raises(InvalidSettings, match="2 groups are too few"):
         split_by_group([Record("a", "One."), Record("b", "Two.")], SHARES, seed=1)
