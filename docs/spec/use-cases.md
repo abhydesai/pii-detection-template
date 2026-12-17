@@ -12,6 +12,7 @@ use_cases/conll2003/
     README.md          what it is for, its target and its results
     reader.py          one function per dataset
     scorer.py          only where the use case scores in its own way
+    ...                scripts of its own, such as a comparison with another scorer
     runs/              run folders, git-ignored
     data/              downloaded datasets, git-ignored
 ```
@@ -32,7 +33,7 @@ datasets:
     reader: reader.py:read_conll2003
     source: https://data.deepai.org/conll2003.zip # where the files come from
     sha256: "..."                                 # of the downloaded file
-    licence: "Reuters RCV1 text, research use"
+    licence: "Reuters text, for research use"
     split: official                               # official, or by_group
     label_map: {PER: PER, ORG: ORG, LOC: LOC, MISC: MISC}
 
@@ -40,7 +41,7 @@ predictor:
   fit: token_classification/tagger/fit.py:fit       # left out when it has no fit
   load: token_classification/tagger/predictor.py:load
   settings:
-    encoder: bert-base-cased
+    encoder: google-bert/bert-base-cased
     ...
 
 scorer: token_classification/scoring/exact_match.py:score
@@ -98,13 +99,13 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
 - **Group:** a record is a sentence and its group is its document, from the dataset's
   document markers.
 - **Predictor:** the tagger on `bert-base-cased`.
-- **Scores:** the exact-match scorer over all classes. The run also scores the same
-  predictions as word tags through `seqeval`, using `words.jsonl`, with the script
-  `compare_with_seqeval.py` in the use case's folder. The two must give the same counts. A
-  difference is a fault in the pipeline's decoding or its mapping to characters.
+- **Scores:** the exact-match scorer over all classes. After the run, the script
+  `compare_with_seqeval.py` in the use case's folder scores the same predictions as word
+  tags through `seqeval`, using `words.jsonl`. The two must give the same counts. A
+  difference is a fault in the pipeline's scorer.
 - **Spans inside a word:** a predicted span that starts or ends inside a word has no equal
   in word tags. The script reports their number and counts each as a wrong span on both
-  sides.
+  sides. A fault in the mapping from tokens to characters shows as a high number of them.
 - **The target** is in the table below and in the use case's `README.md`, written before
   the paid run. The run passes when the mean over the seeds is at or above the lowest
   passing mean.

@@ -59,7 +59,8 @@ uv run python use_cases/conll2003/compare_with_seqeval.py \
 
 It prints both counts and fails when they differ. `seqeval` counts tags of whole words, so
 a predicted span that starts or ends inside a word has no equal there. The script prints
-the number of such spans and counts each as a wrong span on both sides.
+the number of such spans and counts each as a wrong span on both sides. A high number
+points to a fault in how tokens are mapped to characters.
 
 ## Results
 
