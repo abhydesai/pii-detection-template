@@ -1,6 +1,7 @@
 """Trains the tagger and writes the folder it is loaded from."""
 
 import json
+import math
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
@@ -10,6 +11,7 @@ from typing import Any
 import numpy as np
 import torch
 from transformers import (
+    AutoConfig,
     AutoModelForTokenClassification,
     AutoTokenizer,
     EvalPrediction,
@@ -18,7 +20,7 @@ from transformers import (
     set_seed,
 )
 
-from token_classification.records import Record
+from token_classification.records import InvalidRecord, Record
 from token_classification.scoring.exact_match import count
 from token_classification.scoring.metrics import Counts
 from token_classification.tagger.batches import make_batch, pad
@@ -50,13 +52,23 @@ def fit(
     classes: Sequence[str],
     folder: Path,
 ) -> None:
-    """Train on the records, keep the best epoch on development, and write the folder."""
+    """Train on the records, keep the best epoch on development, and write the folder.
+
+    This refuses records it cannot learn from and a window the encoder has no room for.
+    What else can be wrong with a checkpoint is left to `transformers` to say.
+    """
     chosen = read_tagger_settings(settings)
+    _check_records(train, "training")
+    _check_records(development, "development")
     tags = tag_names(classes)
     tokenizer: Any = AutoTokenizer.from_pretrained(
         chosen.encoder, revision=chosen.revision
     )
-    _check_tokenizer(tokenizer, chosen)
+    if not tokenizer.is_fast:
+        raise InvalidSettings(f"{chosen.encoder} has no fast tokenizer")
+    config = AutoConfig.from_pretrained(chosen.encoder, revision=chosen.revision)
+    longest = getattr(config, "max_position_embeddings", None)
+    _check_window(chosen, min(tokenizer.model_max_length, longest or math.inf))
     encoder = RecordEncoder(
         tokenizer.backend_tokenizer, chosen.window_tokens, chosen.overlap_tokens
     )
@@ -94,7 +106,7 @@ def fit(
             compute_metrics=score,
         )
         trainer.train()
-        trainer.save_model(str(folder))
+        model.save_pretrained(folder)
     tokenizer.save_pretrained(folder)
     spans = sum(len(record.spans or ()) for record in train)
     fitted = {
@@ -108,13 +120,19 @@ def fit(
     (folder / "tagger.json").write_text(text, "utf-8")
 
 
-def _check_tokenizer(tokenizer: Any, settings: TaggerSettings) -> None:
-    if not tokenizer.is_fast:
-        raise InvalidSettings(f"{settings.encoder} has no fast tokenizer")
-    if settings.window_tokens > tokenizer.model_max_length:
+def _check_records(records: Sequence[Record], part: str) -> None:
+    if not records:
+        raise InvalidSettings(f"the tagger needs {part} records, and there are none")
+    for record in records:
+        if record.spans is None:
+            raise InvalidRecord(record.id, f"a {part} record must be labelled")
+
+
+def _check_window(settings: TaggerSettings, longest: float) -> None:
+    if settings.window_tokens > longest:
         raise InvalidSettings(
             f"window_tokens is {settings.window_tokens}, and {settings.encoder} takes "
-            f"{tokenizer.model_max_length}"
+            f"{longest}"
         )
 
 

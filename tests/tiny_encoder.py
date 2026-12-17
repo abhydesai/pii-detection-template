@@ -27,7 +27,7 @@ def save_tiny_encoder(folder: Path) -> Path:
     )
     BertModel(config).save_pretrained(folder)
     PreTrainedTokenizerFast(
-        tokenizer_object=tokenizer, pad_token="[PAD]", model_max_length=64
+        tokenizer_object=tokenizer, pad_token="[PAD]"
     ).save_pretrained(folder)
     return folder
 

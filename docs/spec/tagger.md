@@ -10,7 +10,7 @@ predictor. None of it is part of the contract.
 predictor:
   load: token_classification/tagger/predictor.py:load
   settings:
-    encoder: bert-base-cased      # any checkpoint with a fast tokenizer
+    encoder: bert-base-cased      # any checkpoint with a tokenizer.json
     revision: "..."               # the checkpoint's pinned revision
     window_tokens: 512            # the longest input, special tokens included
     overlap_tokens: 128           # text tokens shared by two neighbouring windows

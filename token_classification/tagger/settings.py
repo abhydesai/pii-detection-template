@@ -22,9 +22,11 @@ class TaggerSettings:
 
 
 def read_tagger_settings(settings: Mapping[str, Any]) -> TaggerSettings:
-    """Return the settings, refusing a wrong key, a wrong type or a number below 1."""
+    """Return the settings, refusing a wrong key, a wrong type or a number too low."""
     read = build_settings(TaggerSettings, dict(settings), "predictor.settings")
     for name in ("epochs", "learning_rate", "batch_size"):
         if getattr(read, name) <= 0:
             raise InvalidSettings(f"predictor.settings.{name} must be above 0")
+    if read.seed < 0:
+        raise InvalidSettings("predictor.settings.seed cannot be below 0")
     return read
