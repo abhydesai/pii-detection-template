@@ -14,8 +14,14 @@ from transformers import DistilBertConfig, DistilBertForTokenClassification
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 from token_classification.command_line import CheckFailed
 from token_classification.predict import predict
-from token_classification.record_files import read_predictions, write_records
+from token_classification.record_files import (
+    read_predictions,
+    read_records,
+    write_records,
+)
 from token_classification.records import Span
+from token_classification.scoring.exact_match import count
+from token_classification.scoring.metrics import Counts
 from token_classification.tagger import export as export_module
 from token_classification.tagger.export import export, main
 from token_classification.tagger.fit import fit
@@ -82,7 +88,7 @@ def test_the_exported_tagger_gives_the_same_spans_without_torch(
     report = json.loads((run_folder / "export.json").read_text("utf-8"))
     assert report["records"] == 20
     assert report["micro_f1"]["full"] > 0.9
-    assert 0 <= report["micro_f1"]["8-bit"] <= 1  # it depends on the processor
+    labelled = read_records(records)
     assert not list(run_folder.rglob("*.safetensors"))
     for name in ("full", "8-bit"):
         done = subprocess.run(
@@ -93,6 +99,12 @@ def test_the_exported_tagger_gives_the_same_spans_without_torch(
         )
         found = without_scores(Path(done.stdout.strip()))
         assert len(found) == 20
+        counts = [
+            each
+            for record, (_, spans) in zip(labelled, found, strict=True)
+            for each in count(record.spans or (), spans).values()
+        ]
+        assert report["micro_f1"][name] == sum(counts, Counts()).ratios()["f1"]
         if name == "full":
             assert found == original
     sizes = [

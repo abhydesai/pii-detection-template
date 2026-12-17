@@ -43,8 +43,9 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
     use_case = load_use_case(use_case_folder)
     if use_case.remote is None:
         raise InvalidSettings("remote is not set, so there is no card to rent")
+    commit = _committed()
     in_repo = _path_in_repo(use_case_folder)
-    trial, prepare_run = _find_trial(use_case_folder, _committed())
+    trial, prepare_run = _find_trial(use_case_folder, commit)
     read_part(prepare_run, "test", use_case)  # a fault in it would show after the fit
     run_folder = create_run_folder(
         use_case_folder,

@@ -68,6 +68,7 @@ def test_each_seed_is_fitted_scored_and_copied_back(
         assert (fit_run / "predictor" / "words.json").is_file()
         fitted = json.loads((fit_run / "run.json").read_text("utf-8"))
         assert (fitted["seed"], fitted["git_commit"]) == (seed, run["git_commit"])
+        assert (fit_run / "predictor" / "seed.txt").read_text("utf-8") == str(seed)
         assert (folder / f"seed-{seed}" / "predict" / "predictions.jsonl").is_file()
     metrics = json.loads((folder / "seed-1/evaluate/metrics.json").read_text("utf-8"))
     with (folder / "seeds.csv").open(encoding="utf-8", newline="") as file:
@@ -76,7 +77,7 @@ def test_each_seed_is_fitted_scored_and_copied_back(
     assert micro["seed 3"] == micro["seed 1"] == str(metrics["micro"]["f1"])
     assert float(micro["mean"]) == pytest.approx(metrics["micro"]["f1"])
     assert float(micro["standard deviation"]) == 0
-    assert not list(folder.glob("*.tar"))
+    assert not list(folder.rglob("*.tar"))
     assert provider.ended == ["pod-small"]
 
 

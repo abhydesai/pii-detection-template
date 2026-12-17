@@ -162,3 +162,5 @@ def test_the_command_fits_and_with_trial_tries_the_fit(
     assert (Path(capsys.readouterr().out.strip()) / "predictor").is_dir()
     assert main([*command, "--trial"]) == 0
     assert (Path(capsys.readouterr().out.strip()) / "trial.json").is_file()
+    assert main([*command, "--trial", "--seed", "2"]) == 1
+    assert "no --seed" in capsys.readouterr().err

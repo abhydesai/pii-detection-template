@@ -43,8 +43,9 @@ def fit(
     classes: Sequence[str],
     folder: Path,
 ) -> list[float]:
-    """Write the settings' words and those of the labelled spans. It has no loss."""
+    """Write the settings' words, those of the labelled spans and the seed. No loss."""
     found = {r.text[s.start : s.end]: s.label for r in train for s in r.spans or ()}
     text = json.dumps({**settings["words"], **found})
     (folder / "words.json").write_text(text, "utf-8")
+    (folder / "seed.txt").write_text(str(settings.get("seed")), "utf-8")
     return []
