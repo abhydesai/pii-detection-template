@@ -206,7 +206,11 @@ class RunPod:
             with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
                 return json.loads(response.read() or "null")
         except urllib.error.HTTPError as error:
-            answer = error.read().decode(errors="replace")[:1000]
+            try:
+                answer = error.read().decode(errors="replace")[:1000]
+            except (OSError, http.client.HTTPException):
+                answer = "its answer broke off"
+            answer = answer.replace(self._key, "<the key>")
             raise RemoteFailed(
                 f"RunPod refused {method} {path} with {error.code}: {answer}"
             ) from error
@@ -222,6 +226,9 @@ def _status_code(error: BaseException) -> int | None:
 
 
 def _is_refusal(error: BaseException) -> bool:
-    """Tell an error that asking again does not change. 429 asks to wait."""
+    """Tell an error that asking again does not change.
+
+    429 asks to wait, and 408 is a time-out, after which the request may have been done.
+    """
     code = _status_code(error)
-    return code is not None and 400 <= code < 500 and code != 429
+    return code is not None and 400 <= code < 500 and code not in (408, 429)

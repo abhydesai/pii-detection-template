@@ -12,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +63,9 @@ def fit_remotely(use_case_folder: Path, seeds: Sequence[int], provider: Provider
             _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
             _write_table(run_folder, seeds)
     finally:
-        print(f"ending the pod {pod}", file=sys.stderr)
+        # After the terminal is closed a print fails, which must not keep the pod alive.
+        with suppress(OSError):
+            print(f"ending the pod {pod}", file=sys.stderr)
         with stop_signals_ignored():
             provider.end(pod)
     return run_folder
@@ -134,7 +137,7 @@ def _copy_inputs(provider: Provider, pod: str, prepare_run: Path) -> None:
         " && uv sync --frozen --no-dev --group train",
     )
     # Without a GPU that works, the fit would run on the CPU until the time limit.
-    check = shlex.quote("import torch; torch.zeros(1).cuda()")
+    check = shlex.quote("import torch; torch.ones(2, device='cuda').sum().item()")
     provider.run(pod, f"cd repo && uv run --no-sync python -c {check}")
 
 
