@@ -13,7 +13,7 @@ from token_classification.use_case import DatasetSettings
 
 @pytest.fixture
 def dataset(tmp_path: Path) -> DatasetSettings:
-    """Return a dataset whose source is a zip on this machine, so no test needs a server."""
+    """Return a dataset whose source is a zip on this machine, so none needs a server."""
     archive = tmp_path / "people 1.zip"
     with zipfile.ZipFile(archive, "w") as file:
         file.writestr("inside/train.txt", "Ann lives in Oslo.")
