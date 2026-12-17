@@ -12,7 +12,7 @@ from token_classification.record_files import (
     write_predictions,
     write_records,
 )
-from token_classification.records import Record, Span, check_records
+from token_classification.records import InvalidRecord, Record, Span, check_records
 
 
 def marked(record_id: str, marked_text: str) -> Record:
@@ -90,7 +90,8 @@ def test_predictions_keep_their_scores_order_and_repeated_ids(tmp_path: Path) ->
         ('{"id": "a", "text": "Ann.", "spans": null}', "spans has the wrong type"),
         ('{"id": "a", "text": "Ann.", "spans": [{"start": 0}]}', "missing end, label"),
         (
-            '{"id": "a", "text": "Ann", "spans": [{"start": 0.0, "end": 3, "label": "N"}]}',
+            '{"id": "a", "text": "Ann", "spans": '
+            + '[{"start": 0.0, "end": 3, "label": "N"}]}',
             "start has the wrong type",
         ),
         (
@@ -140,7 +141,13 @@ def test_a_line_that_is_not_a_prediction_is_refused_with_its_number(
     assert f"{path}, line 2" in str(refused.value)
 
 
-def test_a_score_that_is_not_a_number_is_not_written(tmp_path: Path) -> None:
-    spans = (Span(0, 3, "NAME", float("nan")),)
+def test_a_refused_score_leaves_no_file(tmp_path: Path) -> None:
+    not_a_number = (Span(0, 3, "NAME", float("nan")),)
     with pytest.raises(ValueError, match="JSON"):
-        write_predictions(tmp_path / "predictions.jsonl", [("a", spans)])
+        write_predictions(tmp_path / "file.jsonl", [("a", ()), ("b", not_a_number)])
+
+    scored = Record("doc-7", "Ann.", spans=(Span(0, 3, "NAME", 0.9),))
+    with pytest.raises(InvalidRecord, match="'doc-7'.*score"):
+        write_records(tmp_path / "file.jsonl", [Record("a", "Ann."), scored])
+
+    assert not (tmp_path / "file.jsonl").exists()

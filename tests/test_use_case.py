@@ -60,6 +60,39 @@ def test_a_label_written_twice_in_the_label_map_is_refused(tmp_path: Path) -> No
         load_use_case(tmp_path)
 
 
+@pytest.mark.parametrize(
+    ("added", "key"),
+    [
+        ("names: {1: A, 01: B}", "1"),
+        ("names: {a: &a {x: 1}, b: &b {x: 2}, c: {<<: *a, <<: *b}}", "<<"),
+    ],
+)
+def test_a_key_that_is_read_as_an_earlier_one_is_refused(
+    added: str, key: str, tmp_path: Path
+) -> None:
+    settings = (TOY / "settings.yaml").read_text("utf-8")
+    twice = settings.replace("  settings:\n", f"  settings:\n    {added}\n")
+    (tmp_path / "settings.yaml").write_text(twice, "utf-8")
+    with pytest.raises(InvalidSettings, match=f"the key {key} is written twice"):
+        load_use_case(tmp_path)
+
+
+def test_a_key_written_beside_a_merged_mapping_overrides_it(tmp_path: Path) -> None:
+    settings = (TOY / "settings.yaml").read_text("utf-8")
+    merged = settings.replace(
+        "  settings:\n",
+        "  settings:\n"
+        "    base: &base {epochs: 3, seed: 1}\n"
+        "    longer: &longer {<<: *base, epochs: 5}\n"
+        "    <<: *longer\n"
+        "    seed: 2\n",
+    )
+    (tmp_path / "settings.yaml").write_text(merged, "utf-8")
+    read = load_use_case(tmp_path).predictor.settings
+    assert (read["epochs"], read["seed"]) == (5, 2)
+    assert read["longer"] == {"epochs": 5, "seed": 1}
+
+
 def test_a_number_with_an_exponent_and_no_dot_is_a_number(tmp_path: Path) -> None:
     settings = (TOY / "settings.yaml").read_text("utf-8")
     added = settings.replace("  settings:\n", "  settings:\n    learning_rate: 5e-5\n")
@@ -82,6 +115,7 @@ def test_a_number_with_an_exponent_and_no_dot_is_a_number(tmp_path: Path) -> Non
         ({"datasets.0.label_map": {False: "PERSON"}}, "a key of .*label_map"),
         ({"datasets.0.label_map.NAME": "PRESON"}, "PRESON"),
         ({"datasets.0.source": "https://example.org/a.zip"}, "sha256 go together"),
+        ({"datasets.0.sha256": "0" * 64}, "sha256 go together"),
         ({"datasets.0.split": "random"}, "official or by_group"),
         ({"datasets.0.split": "by_group"}, "shares go with"),
         ({"datasets.0.split": "by_group", "datasets.0.shares": {"train": 1}}, "a share"),
@@ -91,6 +125,13 @@ def test_a_number_with_an_exponent_and_no_dot_is_a_number(tmp_path: Path) -> Non
                 "datasets.0.shares": {"train": 0.8, "development": 0.1, "test": 0.2},
             },
             "adding up to 1",
+        ),
+        (
+            {
+                "datasets.0.split": "by_group",
+                "datasets.0.shares": {"train": -0.1, "development": 0.5, "test": 0.6},
+            },
+            "a share each",
         ),
     ],
 )

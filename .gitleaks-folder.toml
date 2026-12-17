@@ -16,5 +16,5 @@ paths = [
   '''^(?:\./)?(?:planning|panels|briefs|\.scratch)/''',
   '''^(?:\./)?ai-code-review-findings(?:\.answers/|\.json$)''',
   '''^(?:\./)?\.claude/(?:settings\.local\.json$|worktrees/)''',
-  '''(?:^|/)use_cases/[^/]+/(?:data|runs)/''',
+  '''^(?:\./)?use_cases/[^/]+/(?:data|runs)/''',
 ]
