@@ -192,8 +192,8 @@ def _check_dataset(dataset: DatasetSettings, classes: tuple[str, ...]) -> None:
 def build_settings(kind: Any, value: Any, where: str) -> Any:
     """Return the value as the dataclass or the type `kind`, or refuse it.
 
-    It knows the types the dataclasses above use, and no others. A predictor can read its own
-    settings with it.
+    It knows the types the dataclasses above use, and no others. A predictor
+    can read its own settings with it.
     """
     if is_dataclass(kind):
         return _build_dataclass(kind, value, where)
