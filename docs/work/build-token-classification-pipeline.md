@@ -165,3 +165,8 @@ None.
 ## Notes for the next session
 
 Stage 0 is done. Start at step 1.1.
+
+Left for the developer, since `SECURITY.md` and the issue forms depend on it: turn on
+"Private vulnerability reporting" in the repo's settings on GitHub, watch the repo with
+"Security alerts" ticked, and check that "Insights", "Community standards" ticks each
+community file.

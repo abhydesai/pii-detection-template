@@ -34,7 +34,7 @@ Update it in the same change that adds or replaces a choice.
   uses it.
 - Readers parse a dataset's own files, downloaded once and checked against a hash. The
   `datasets` library is not used: the pipeline needs a file on disk, not a loader.
-- `seqeval` in the test group only, as the reference the exact-match scorer is checked
+- `seqeval` in the `dev` group only, as the reference the exact-match scorer is checked
   against.
 - No large framework: no LangChain, no Lightning. Plain functions and small libraries.
 - RunPod for the rented GPU, one pod per training run, through its HTTP API with the

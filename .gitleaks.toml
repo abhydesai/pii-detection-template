@@ -21,4 +21,5 @@ paths = [
   '''(?:^|/)(?:\.venv|\.ruff_cache|\.pytest_cache|__pycache__)/''',
   '''^(?:\./)?(?:planning|panels|briefs|ai-code-review-findings\.answers)/''',
   '''^(?:\./)?ai-code-review-findings\.json$''',
+  '''(?:^|/)use_cases/[^/]+/(?:data|runs)/''',
 ]

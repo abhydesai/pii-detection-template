@@ -5,9 +5,9 @@ description = "A pipeline for token classification: a text in, spans with a clas
 requires-python = ">=3.12"
 readme = "README.md"
 license = "MIT"
+# The base install runs the records, the commands' file handling and the scorers.
 dependencies = ["pyyaml"]
 
-# The base install runs the records, the commands' file handling and the scorers.
 [dependency-groups]
 dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
 

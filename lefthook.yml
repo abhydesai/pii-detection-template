@@ -5,7 +5,7 @@ pre-commit:
   piped: true
   commands:
     1_format:
-      glob: "*.py"
+      glob: "*.{py,md}"
       run: uv run ruff format {staged_files} && uv run ruff check --fix {staged_files}
       stage_fixed: true
     2_lint:

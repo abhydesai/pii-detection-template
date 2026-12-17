@@ -22,6 +22,7 @@ uv sync
 The checks also need Node.js and [gitleaks](https://github.com/gitleaks/gitleaks).
 `npm run check` runs the formatter, the linter, the type checker, the secrets scan and
 the tests. `uv run lefthook install` sets up the pre-commit hook.
+The hooks for Claude Code in `.claude/settings.json` need `jq`.
 
 ## Documents
 
