@@ -1,0 +1,90 @@
+"""The tagger as a predictor: an encoder that was fitted with a tagging head."""
+
+import json
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from tokenizers import Tokenizer
+
+from token_classification.records import Record, Span
+from token_classification.tagger.scores_to_spans import (
+    join_window_scores,
+    scores_to_spans,
+)
+from token_classification.tagger.settings import TaggerSettings, read_tagger_settings
+from token_classification.tagger.span_tags import tag_names
+from token_classification.tagger.windows import RecordEncoder, Window
+from token_classification.use_case import InvalidSettings
+
+# Returns the scores of some windows: a row per position and a column per tag for each.
+type ScoreWindows = Callable[[Sequence[Window]], Sequence[np.ndarray]]
+
+
+class Tagger:
+    """Finds the spans of records with a fitted encoder."""
+
+    def __init__(
+        self,
+        score_windows: ScoreWindows,
+        tokenizer: Tokenizer,
+        settings: TaggerSettings,
+        classes: Sequence[str],
+    ) -> None:
+        self._score_windows = score_windows
+        self._encoder = RecordEncoder(
+            tokenizer, settings.window_tokens, settings.overlap_tokens
+        )
+        self._batch_size = settings.batch_size
+        self._tags = tag_names(classes)
+
+    def predict(self, records: Sequence[Record]) -> list[list[Span]]:
+        """Return the spans of each record, in the records' order."""
+        encoded = [self._encoder.encode(record) for record in records]
+        scores = iter(self._score([w for each in encoded for w in each.windows]))
+        spans = []
+        for record, each in zip(records, encoded, strict=True):
+            joined = join_window_scores(each, [next(scores) for _ in each.windows])
+            spans.append(scores_to_spans(record.text, each.offsets, joined, self._tags))
+        return spans
+
+    def _score(self, windows: Sequence[Window]) -> list[np.ndarray]:
+        """Score windows of about one length together, which needs the least padding."""
+        by_length = sorted(
+            range(len(windows)), key=lambda index: len(windows[index].input_ids)
+        )
+        scores: dict[int, np.ndarray] = {}
+        for first in range(0, len(windows), self._batch_size):
+            batch = by_length[first : first + self._batch_size]
+            found = self._score_windows([windows[index] for index in batch])
+            scores.update(zip(batch, found, strict=True))
+        return [scores[index] for index in range(len(windows))]
+
+
+def load(
+    folder: Path | None, settings: Mapping[str, Any], classes: Sequence[str]
+) -> Tagger:
+    """Return the tagger a fit wrote into the folder, with the settings of that fit.
+
+    This refuses no folder, and a fit on other classes. It does not check that the files
+    in the folder are whole.
+    """
+    if folder is None:
+        raise InvalidSettings("the tagger needs a fit; give its run folder as --fit-run")
+    fitted = json.loads((folder / "tagger.json").read_text("utf-8"))
+    if fitted["classes"] != list(classes):
+        raise InvalidSettings(
+            f"{folder} was fitted on the classes {', '.join(fitted['classes'])}, "
+            f"not {', '.join(classes)}"
+        )
+    # Imported here, so that this file does not need `torch`.
+    from token_classification.tagger.torch_model import load_torch_model
+
+    tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+    return Tagger(
+        load_torch_model(folder),
+        tokenizer,
+        read_tagger_settings(fitted["settings"]),
+        classes,
+    )

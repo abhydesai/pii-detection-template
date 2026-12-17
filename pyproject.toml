@@ -11,10 +11,12 @@ dependencies = ["pyyaml"]
 [dependency-groups]
 dev = [
     "lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "seqeval", "ty",
-    { include-group = "infer" },
+    { include-group = "train" },
 ]
 # What a fitted tagger needs to predict. `transformers` takes no later `tokenizers`.
 infer = ["numpy", "tokenizers<0.24"]
+# What a fit needs beside it.
+train = ["accelerate", "torch", "transformers", { include-group = "infer" }]
 
 [build-system]
 requires = ["hatchling"]

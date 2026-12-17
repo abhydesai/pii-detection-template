@@ -104,7 +104,7 @@ def load_use_case(folder: Path) -> UseCase:
     path = folder / "settings.yaml"
     try:
         settings = yaml.load(path.read_text("utf-8"), _SettingsLoader)
-        use_case = _build(UseCase, settings, "settings")
+        use_case = build_settings(UseCase, settings, "settings")
         _check(use_case)
     except (yaml.YAMLError, InvalidSettings) as error:
         raise InvalidSettings(f"{path}: {error}") from error
@@ -189,24 +189,29 @@ def _check_dataset(dataset: DatasetSettings, classes: tuple[str, ...]) -> None:
             raise InvalidSettings(f"{where}: {problem}")
 
 
-def _build(kind: Any, value: Any, where: str) -> Any:
+def build_settings(kind: Any, value: Any, where: str) -> Any:
     """Return the value as the dataclass or the type `kind`, or refuse it.
 
-    It knows the types the dataclasses above use, and no others.
+    It knows the types the dataclasses above use, and no others. A predictor can read its own
+    settings with it.
     """
     if is_dataclass(kind):
         return _build_dataclass(kind, value, where)
     if get_origin(kind) is UnionType:
         inner, _ = get_args(kind)  # always `<type> | None`
-        return None if value is None else _build(inner, value, where)
+        return None if value is None else build_settings(inner, value, where)
     if get_origin(kind) is tuple:
         items = _typed(list, value, where)
         inner = get_args(kind)[0]
-        return tuple(_build(inner, item, f"{where}[{i}]") for i, item in enumerate(items))
+        return tuple(
+            build_settings(inner, item, f"{where}[{i}]") for i, item in enumerate(items)
+        )
     if get_origin(kind) is dict:
         _, inner = get_args(kind)
         return {
-            _typed(str, key, f"a key of {where}"): _build(inner, item, f"{where}.{key}")
+            _typed(str, key, f"a key of {where}"): build_settings(
+                inner, item, f"{where}.{key}"
+            )
             for key, item in _typed(dict, value, where).items()
         }
     return value if kind is Any else _typed(kind, value, where)
@@ -222,7 +227,10 @@ def _build_dataclass(kind: Any, value: Any, where: str) -> Any:
         if item.name not in given and not has_default:
             raise InvalidSettings(f"{where} has no {item.name}")
     return kind(
-        **{key: _build(hints[key], item, f"{where}.{key}") for key, item in given.items()}
+        **{
+            key: build_settings(hints[key], item, f"{where}.{key}")
+            for key, item in given.items()
+        }
     )
 
 

@@ -1,0 +1,179 @@
+"""Trains the tagger and writes the folder it is loaded from."""
+
+import json
+import tempfile
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+from transformers import (
+    AutoModelForTokenClassification,
+    AutoTokenizer,
+    EvalPrediction,
+    Trainer,
+    TrainingArguments,
+    set_seed,
+)
+
+from token_classification.records import Record
+from token_classification.scoring.exact_match import count
+from token_classification.scoring.metrics import Counts
+from token_classification.tagger.batches import make_batch, pad
+from token_classification.tagger.scores_to_spans import (
+    join_window_scores,
+    scores_to_spans,
+)
+from token_classification.tagger.settings import TaggerSettings, read_tagger_settings
+from token_classification.tagger.span_tags import tag_names, tag_tokens
+from token_classification.tagger.torch_model import takes_type_ids
+from token_classification.tagger.windows import EncodedRecord, RecordEncoder, Window
+from token_classification.use_case import InvalidSettings
+
+_NOT_IN_THE_LOSS = -100  # the label `torch` leaves out
+
+
+@dataclass(frozen=True)
+class _Example:
+    """A window with the tag of each of its positions."""
+
+    window: Window
+    labels: list[int]
+
+
+def fit(
+    train: Sequence[Record],
+    development: Sequence[Record],
+    settings: Mapping[str, Any],
+    classes: Sequence[str],
+    folder: Path,
+) -> None:
+    """Train on the records, keep the best epoch on development, and write the folder."""
+    chosen = read_tagger_settings(settings)
+    tags = tag_names(classes)
+    checkpoint = {
+        "pretrained_model_name_or_path": chosen.encoder,
+        "revision": chosen.revision,
+    }
+    tokenizer = AutoTokenizer.from_pretrained(**checkpoint)
+    _check_tokenizer(tokenizer, chosen)
+    encoder = RecordEncoder(
+        tokenizer.backend_tokenizer, chosen.window_tokens, chosen.overlap_tokens
+    )
+    examples, lost = _make_examples(train, encoder, tags)
+    encoded = [encoder.encode(record) for record in development]
+    set_seed(chosen.seed)  # the tagging head starts from random weights
+    model = AutoModelForTokenClassification.from_pretrained(
+        **checkpoint,
+        dtype=torch.float32,
+        id2label=dict(enumerate(tags)),
+        label2id={tag: index for index, tag in enumerate(tags)},
+    )
+    with_type_ids = takes_type_ids(model)
+
+    def collate(batch: Sequence[_Example]) -> dict[str, torch.Tensor]:
+        arrays = make_batch([example.window for example in batch], with_type_ids)
+        arrays["labels"] = pad([example.labels for example in batch], _NOT_IN_THE_LOSS)
+        return {name: torch.from_numpy(array) for name, array in arrays.items()}
+
+    def score(prediction: EvalPrediction) -> dict[str, float]:
+        return {"f1": _micro_f1(development, encoded, prediction.predictions, tags)}
+
+    with tempfile.TemporaryDirectory() as checkpoints:
+        trainer = Trainer(
+            model=model,
+            args=_training_arguments(chosen, checkpoints),
+            train_dataset=examples,
+            eval_dataset=_make_examples(development, encoder, tags)[0],
+            data_collator=collate,
+            compute_metrics=score,
+        )
+        trainer.train()
+        trainer.save_model(str(folder))
+    tokenizer.save_pretrained(folder)
+    spans = sum(len(record.spans or ()) for record in train)
+    fitted = {
+        "classes": list(classes),
+        "settings": asdict(chosen),
+        "epochs": _epochs(trainer.state.log_history),
+        "train_spans": spans,
+        "share_of_spans_the_tags_cannot_give_back": lost / spans if spans else None,
+    }
+    text = json.dumps(fitted, indent=2) + "\n"
+    (folder / "tagger.json").write_text(text, "utf-8")
+
+
+def _check_tokenizer(tokenizer: Any, settings: TaggerSettings) -> None:
+    if not tokenizer.is_fast:
+        raise InvalidSettings(f"{settings.encoder} has no fast tokenizer")
+    if settings.window_tokens > tokenizer.model_max_length:
+        raise InvalidSettings(
+            f"window_tokens is {settings.window_tokens}, and {settings.encoder} takes "
+            f"{tokenizer.model_max_length}"
+        )
+
+
+def _make_examples(
+    records: Sequence[Record], encoder: RecordEncoder, tags: Sequence[str]
+) -> tuple[list[_Example], int]:
+    """Return the records' windows with their labels, and the spans the tags lose."""
+    examples = []
+    lost = 0
+    number = {tag: index for index, tag in enumerate(tags)}
+    for record in records:
+        encoded = encoder.encode(record)
+        tagged, lost_here = tag_tokens(record.text, record.spans or (), encoded.offsets)
+        lost += lost_here
+        for window in encoded.windows:
+            labels = [_NOT_IN_THE_LOSS] * len(window.input_ids)
+            counted = tagged[window.counted.start : window.counted.stop]
+            labels[window.counted_positions] = [number[tag] for tag in counted]
+            examples.append(_Example(window, labels))
+    return examples, lost
+
+
+def _training_arguments(settings: TaggerSettings, checkpoints: str) -> TrainingArguments:
+    return TrainingArguments(
+        output_dir=checkpoints,
+        num_train_epochs=settings.epochs,
+        learning_rate=settings.learning_rate,
+        per_device_train_batch_size=settings.batch_size,
+        per_device_eval_batch_size=settings.batch_size,
+        seed=settings.seed,
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        logging_strategy="epoch",
+        load_best_model_at_end=True,
+        metric_for_best_model="f1",
+        save_total_limit=1,
+        remove_unused_columns=False,  # the examples have no columns
+        report_to="none",
+    )
+
+
+def _micro_f1(
+    records: Sequence[Record],
+    encoded: Sequence[EncodedRecord],
+    scores: np.ndarray,
+    tags: Sequence[str],
+) -> float:
+    """Return the F1 over all classes under exact match, 0 when there is none."""
+    rows = iter(scores)
+    total = Counts()
+    for record, each in zip(records, encoded, strict=True):
+        joined = join_window_scores(each, [next(rows) for _ in each.windows])
+        found = scores_to_spans(record.text, each.offsets, joined, tags)
+        total = sum(count(record.spans or (), found).values(), total)
+    return total.ratios()["f1"] or 0.0
+
+
+def _epochs(history: Sequence[Mapping[str, float]]) -> list[dict[str, float]]:
+    """Return the mean loss and the development F1 of each epoch."""
+    losses = [entry["loss"] for entry in history if "loss" in entry]
+    scores = [entry["eval_f1"] for entry in history if "eval_f1" in entry]
+    return [
+        {"loss": loss, "development_f1": f1}
+        for loss, f1 in zip(losses, scores, strict=True)
+    ]
