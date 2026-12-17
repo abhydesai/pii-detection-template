@@ -25,6 +25,7 @@ def test_each_word_and_each_sign_is_a_group_of_its_own(kind: str) -> None:
         ("\U0001f469a", [(0, 1), (0, 1), (1, 2)], [range(2), range(2, 3)]),
         ("\u6771\u4eac", [(0, 1), (1, 2)], [range(1), range(1, 2)]),  # no spaces
         ("\uff76\uff85", [(0, 1), (1, 2)], [range(1), range(1, 2)]),  # in half width
+        ("(\uff9f)", [(0, 1), (1, 2), (2, 3)], [range(n, n + 1) for n in range(3)]),
         ("a  b", [(0, 1), (1, 2), (2, 2), (2, 4)], [range(n, n + 1) for n in range(4)]),
         ("\u6771\u4eac", [(0, 1), (0, 1), (1, 2)], [range(n, n + 1) for n in range(3)]),
         ("Ann\u200bLee", [(0, 3), (3, 4), (4, 7)], [range(n, n + 1) for n in range(3)]),

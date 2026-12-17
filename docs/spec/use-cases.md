@@ -103,7 +103,8 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   in word tags. The script reports their number and counts each as a wrong span on both
   sides. Some are expected, since the tagger takes `UK-US` or `U.S.` as several words
   and the dataset as one. The use case's `README.md` has their number for each seed. One
-  far higher is a fault in the mapping from tokens to characters.
+  far higher is a reason to look at the spans, since tokens mapped to the wrong characters
+  would raise it too.
 - **The target** is in the table below and in the use case's `README.md`, written before
   the paid run. The run passes when the mean over the seeds is at or above the lowest
   passing mean.

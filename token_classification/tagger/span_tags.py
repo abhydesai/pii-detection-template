@@ -5,6 +5,9 @@ from collections.abc import Sequence
 from token_classification.records import Span
 from token_classification.tagger.words import group_by_word, is_mark
 
+# The voicing marks of half-width katakana, which Unicode has as letters.
+_HALF_WIDTH_MARKS = "\uff9e\uff9f"
+
 
 def tag_names(classes: Sequence[str]) -> list[str]:
     """Return every tag: `O`, then `B-` and `I-` for each class."""
@@ -53,12 +56,15 @@ def settle_ends(text: str, start: int, end: int) -> tuple[int, int]:
     """Return the stretch of some tokens as a span has it.
 
     Whitespace at its ends is left out. The marks on the last character, such as an accent
-    or a vowel sign, are taken in, since some tokenizers leave them out.
+    or a vowel sign, are taken in, since some tokenizers leave them out. The voicing marks
+    of half-width katakana are too, whatever character is before them.
     """
     while start < end and text[end - 1].isspace():
         end -= 1
     while start < end and text[start].isspace():
         start += 1
-    while start < end < len(text) and is_mark(text[end]):
+    while start < end < len(text) and (
+        is_mark(text[end]) or text[end] in _HALF_WIDTH_MARKS
+    ):
         end += 1
     return start, end

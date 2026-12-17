@@ -64,8 +64,8 @@ It prints both counts of each class and fails when they differ. `seqeval` counts
 whole words, so a predicted span that starts or ends inside a word has no equal there. The
 script prints the number of such spans and counts each as a wrong span on both sides. Some
 are expected, since the tagger takes `UK-US` or `U.S.` as several words and the dataset as
-one. The seeds' table below has their number. One far higher points to a fault in how
-tokens are mapped to characters.
+one. The seeds' table below has their number. One far higher is a reason to
+look at the spans, since tokens mapped to the wrong characters would raise it too.
 
 ## Results
 

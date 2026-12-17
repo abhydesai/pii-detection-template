@@ -17,14 +17,9 @@ _WITHOUT_SPACES = re.compile(
 # that are not shown, such as the zero-width space, end one.
 _JOINERS = "\u00ad\u200c\u200d\u2060"
 
-# The voicing marks of half-width katakana, which Unicode has as letters.
-_HALF_WIDTH_MARKS = "\uff9e\uff9f"
-
 
 def is_mark(character: str) -> bool:
     """Return whether the character belongs to the one before, as an accent does."""
-    if character in _HALF_WIDTH_MARKS:
-        return True
     return unicodedata.category(character).startswith("M")
 
 
@@ -35,7 +30,8 @@ def group_by_word(text: str, offsets: Sequence[tuple[int, int]]) -> list[range]:
     A token goes with the one before when it starts in the word that one ends in. In a
     script without spaces every token is alone, and so is a token of whitespace. This
     covers the usual ways a text is written. It does not try to find the words of every
-    language.
+    language, or to keep a character and its mark together in a script without spaces, or
+    in faces drawn with characters.
     """
     words = _number_words(text)
     groups: list[range] = []
