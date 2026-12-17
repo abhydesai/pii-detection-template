@@ -136,9 +136,19 @@ def read_conll2003(folder: Path, run_folder: Path) -> dict[str, list[Record]]:
   identifier. This is the task the benchmark's paper trains its baseline on.
 - **Predictor:** the tagger on the encoder the paper's baseline uses.
 - **Scores:** the benchmark's own measures of recall and precision, in the use case's
-  `scorer.py`, with the two general scorers beside them. The reader keeps
-  `annotations.jsonl` beside the records. A line has a record's id, its annotator and
-  every annotation of that person, also those that are not to be masked, with its entity,
-  its entity type and its identifier type. The benchmark's measures need them.
-- **The target** is the paper's row for its fine-tuned baseline on the test set, copied
-  into the use case's `README.md` from the paper before the paid run, with the margin.
+  `scorer.py`, with the two general scorers beside them. The use case's `README.md` says
+  what each is. The reader keeps `annotations.jsonl` beside the records. A line has a
+  record's id, its annotator and every annotation of that person, also those that are not
+  to be masked, with its entity, its entity type and its identifier type. The benchmark's
+  measures need them.
+- **Words that may stay readable:** the benchmark's code finds them by part of speech with
+  a language model. The scorer has a list of them, so it needs no model. The precision the
+  paper weights with a second language model is not built.
+- **The target** is in the table below and in the use case's `README.md`, written before
+  the paid run. The F1 is worked out from the recall of 0.919 and the precision of 0.836
+  in the paper's row for its fine-tuned baseline on the test set. It is the F1 because the
+  paper weights its training towards recall and this tagger does not.
+
+| Target | Source | Seeds | Margin | Lowest passing mean |
+|---|---|---|---|---|
+| 0.876 token F1 on the test set | Longformer in table 8 of the benchmark's paper | 3 | 0.020 | 0.856 |
