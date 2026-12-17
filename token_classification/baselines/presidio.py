@@ -71,10 +71,14 @@ def load(
 
 
 def _build_analyzer(settings: PresidioSettings) -> Analyzer:
-    """Return Presidio's analyzer with the settings' recognizers and no others."""
+    """Return Presidio's analyzer with the settings' recognizers and no others.
+
+    Those that download a model of their own or call a service are refused.
+    """
     import tldextract
     from presidio_analyzer import (
         AnalyzerEngine,
+        PatternRecognizer,
         RecognizerRegistry,
         predefined_recognizers,
     )
@@ -87,9 +91,11 @@ def _build_analyzer(settings: PresidioSettings) -> Analyzer:
     )
     recognizers = []
     for name in settings.recognizers:
-        if name not in predefined_recognizers.__all__:
-            raise InvalidSettings(f"recognizers: Presidio has no {name}")
-        kind = getattr(predefined_recognizers, name)
+        kind: Any = getattr(predefined_recognizers, name, None)
+        by_form = isinstance(kind, type) and issubclass(kind, PatternRecognizer)
+        if not by_form and name not in ("SpacyRecognizer", "PhoneRecognizer"):
+            problem = "is not one of Presidio's that this predictor can run"
+            raise InvalidSettings(f"recognizers: {name} {problem}")
         recognizers.append(kind(supported_language=settings.language))
     known = {entity for one in recognizers for entity in one.supported_entities}
     if unknown := [entity for entity in settings.entities if entity not in known]:

@@ -91,7 +91,8 @@ predictor:
 ```
 
 - `recognizers` holds the class names of Presidio's own recognizers. `SpacyRecognizer`
-  returns what the language model finds, and the others find a form, as a rule does.
+  returns what the language model finds, and the others find a form, as a rule does. Those
+  that download a model of their own or call a service are refused.
 - `entities` gives the class of each of Presidio's entity types. A type with no entry is
   dropped. One that none of the recognizers finds is refused.
 - A span's score is the one Presidio gives it.
