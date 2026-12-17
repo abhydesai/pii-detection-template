@@ -2,8 +2,12 @@
 
 import csv
 import json
+import os
 import shutil
+import signal
 import subprocess
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -14,6 +18,7 @@ from token_classification.prepare import prepare
 from token_classification.record_files import write_records
 from token_classification.records import InvalidRecord, Record
 from token_classification.remote.provider import RemoteFailed
+from token_classification.remote.stop_signals import exit_on_stop_signals
 from token_classification.remote_fit import fit_remotely
 from token_classification.trial import try_fit
 from token_classification.use_case import REPO_ROOT, InvalidSettings
@@ -64,6 +69,7 @@ def test_each_seed_is_fitted_scored_and_copied_back(
         assert (fit_run / "predictor" / "words.json").is_file()
         fitted = json.loads((fit_run / "run.json").read_text("utf-8"))
         assert (fitted["seed"], fitted["git_commit"]) == (seed, run["git_commit"])
+        assert (fit_run / "predictor" / "seed.txt").read_text("utf-8") == str(seed)
         assert (folder / f"seed-{seed}" / "predict" / "predictions.jsonl").is_file()
     metrics = json.loads((folder / "seed-1/evaluate/metrics.json").read_text("utf-8"))
     with (folder / "seeds.csv").open(encoding="utf-8", newline="") as file:
@@ -72,7 +78,7 @@ def test_each_seed_is_fitted_scored_and_copied_back(
     assert micro["seed 3"] == micro["seed 1"] == str(metrics["micro"]["f1"])
     assert float(micro["mean"]) == pytest.approx(metrics["micro"]["f1"])
     assert float(micro["standard deviation"]) == 0
-    assert not list(folder.glob("*.tar"))
+    assert not list(folder.rglob("*.tar"))
     assert provider.ended == ["pod-small"]
 
 
@@ -106,6 +112,105 @@ def test_the_pod_is_ended_after_an_interrupt(
     monkeypatch.setattr(provider, "run", interrupt)
     with pytest.raises(KeyboardInterrupt):
         fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
+def test_the_pod_is_ended_when_nothing_can_be_printed_any_more(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+
+    class ClosedTerminal:
+        def write(self, text: str) -> None:
+            raise BrokenPipeError
+
+    def lose_the_terminal(*_: object) -> str:
+        monkeypatch.setattr(sys, "stderr", ClosedTerminal())
+        raise RemoteFailed("the run stopped")
+
+    monkeypatch.setattr(provider, "run", lose_the_terminal)
+    with pytest.raises(RemoteFailed, match="the run stopped"):
+        fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
+@pytest.fixture
+def signals() -> Iterator[None]:
+    """Put back what the command does on a signal."""
+    stops = (signal.SIGTERM, signal.SIGHUP)
+    before = {number: signal.getsignal(number) for number in stops}
+    yield
+    for number, handler in before.items():
+        signal.signal(number, handler)
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
+def test_the_command_ends_the_pod_when_it_is_told_to_stop(
+    number: int,
+    use_case: Path,
+    provider: LocalProvider,
+    monkeypatch: pytest.MonkeyPatch,
+    signals: None,
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    monkeypatch.setenv("RUNPOD_API_KEY", "key")
+    monkeypatch.setattr(remote_fit, "RunPod", lambda key: provider)
+    monkeypatch.setattr(provider, "run", lambda *_: os.kill(os.getpid(), number))
+    with pytest.raises(SystemExit):
+        remote_fit.main(["--use-case", str(use_case), "--seeds", "1,2"])
+    assert provider.ended == ["pod-small"]
+
+
+def test_a_second_interrupt_does_not_stop_the_end_of_the_pod(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    end = provider.end
+
+    def interrupt(*_: object) -> None:
+        os.kill(os.getpid(), signal.SIGINT)
+
+    def end_while_interrupted(pod: str) -> None:
+        interrupt()
+        end(pod)
+
+    monkeypatch.setattr(provider, "run", interrupt)
+    monkeypatch.setattr(provider, "end", end_while_interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
+def test_a_closed_terminal_does_not_stop_a_run_under_nohup(signals: None) -> None:
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    exit_on_stop_signals()
+    assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    assert signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL
+
+
+@pytest.mark.parametrize("key", ["", "secret\nkey"])
+def test_the_command_refuses_a_missing_or_broken_key_without_showing_it(
+    key: str, toy: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    monkeypatch.setenv("RUNPOD_API_KEY", key)
+    assert remote_fit.main(["--use-case", str(toy), "--seeds", "1"]) == 1
+    printed = capsys.readouterr().err
+    assert "RUNPOD_API_KEY" in printed and "secret" not in printed
+
+
+def test_no_fit_runs_on_a_pod_whose_gpu_cannot_be_used(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+    run = provider.run
+    monkeypatch.setattr(
+        provider,
+        "run",
+        lambda pod, command: run(pod, "exit 1" if "cuda" in command else command),
+    )
+    with pytest.raises(RemoteFailed):
+        fit_remotely(use_case, [1], provider)
+    assert not any("--seed" in command for command in provider.commands)
     assert provider.ended == ["pod-small"]
 
 
