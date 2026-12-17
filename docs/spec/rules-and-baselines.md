@@ -80,9 +80,28 @@ predictor:
 In `token_classification/baselines/presidio.py`. It runs Microsoft Presidio's analyzer
 and returns its results as spans.
 
-- The settings give the recognizers to run, the language model and a map from Presidio's
-  entity types to the use case's classes. An entity type with no entry is dropped.
-- The language model is loaded from a local path. Nothing is downloaded at prediction.
+```yaml
+predictor:
+  load: token_classification/baselines/presidio.py:load
+  settings:
+    recognizers: [SpacyRecognizer, EmailRecognizer, PhoneRecognizer]
+    model: use_cases/<name>/data/en_core_web_sm-3.8.0   # a folder, from the repo's root
+    language: en                                        # optional, and `en` without it
+    entities: {PERSON: PERSON, EMAIL_ADDRESS: EMAIL, PHONE_NUMBER: PHONE}
+```
+
+- `recognizers` holds the class names of Presidio's own recognizers. `SpacyRecognizer`
+  returns what the language model finds, and the others find a form, as a rule does.
+- `entities` gives the class of each of Presidio's entity types. A type with no entry is
+  dropped. One that none of the recognizers finds is refused.
+- A span's score is the one Presidio gives it.
+- `model` is the folder of a spaCy model, the one that holds its `config.cfg`. It is in
+  the `.whl` file of the model's release, which is a zip file, at
+  `https://github.com/explosion/spacy-models/releases`.
+- Nothing is downloaded at prediction. The recognizer of e-mail addresses would download a
+  list of internet domains, so the one that comes with its package is used.
+- Run Predict with the group: `uv run --group presidio python -m token_classification
+  predict ...`.
 
 ## GLiNER
 

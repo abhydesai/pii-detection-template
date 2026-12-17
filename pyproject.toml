@@ -21,6 +21,8 @@ train = ["accelerate", "torch", "transformers", { include-group = "infer" }]
 export = ["onnx", "onnxscript", { include-group = "train" }]
 # What the rules predictor needs.
 rules = ["phonenumbers", "python-stdnum"]
+# What the Presidio predictor needs, beside a language model on disk.
+presidio = ["presidio-analyzer"]
 
 [build-system]
 requires = ["hatchling"]
@@ -37,6 +39,10 @@ extend-select = ["C901"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 15
+
+# The checks run without the baselines' packages, as the tests do.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["presidio_analyzer.**", "tldextract.**"]
 
 # `--disable-socket` turns network access off, so no test can reach a server.
 [tool.pytest.ini_options]
