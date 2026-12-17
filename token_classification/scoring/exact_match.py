@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from token_classification.records import Record, Span
+from token_classification.scoring.intervals import score_records
 from token_classification.scoring.metrics import Counts, Metrics
 from token_classification.use_case import UseCase
 
@@ -15,11 +16,7 @@ def score(
     records_folder: Path,
 ) -> Metrics:
     """Score the predictions against the records' spans."""
-    totals = dict.fromkeys(use_case.classes, Counts())
-    for record in records:
-        for label, counts in count(record.spans or (), predictions[record.id]).items():
-            totals[label] += counts
-    return Metrics(totals)
+    return score_records(records, predictions, use_case, count)
 
 
 def count(labelled: Iterable[Span], predicted: Iterable[Span]) -> dict[str, Counts]:

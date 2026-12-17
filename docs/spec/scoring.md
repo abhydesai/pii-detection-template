@@ -62,7 +62,8 @@ are cut in the right places.
 Each precision, recall and F1 comes with a 95% interval from resampling. The unit that is
 resampled is the group, so the records of one document stay together. The resampling uses
 a fixed seed and the number of resamples the settings give. A value that is `null` in more
-than a set share of the resamples has no interval.
+than 5% of the resamples has no interval, and neither has any value when all the records
+are of one group.
 
 The interval covers the choice of test documents for one fitted predictor. The spread
 between seeds of a training run is a separate number, reported by the training run.

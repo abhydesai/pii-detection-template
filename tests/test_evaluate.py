@@ -28,6 +28,8 @@ def test_the_toy_use_case_is_prepared_predicted_and_scored(
 
     metrics = json.loads((evaluate_run / "metrics.json").read_text("utf-8"))
     # The dictionary does not know the name Cy, the one miss among five spans.
+    intervals = metrics["micro"].pop("intervals")
+    assert 0 <= intervals["recall"][0] <= 0.8 <= intervals["recall"][1] <= 1
     assert metrics["micro"] == {
         "true_positives": 4,
         "false_positives": 0,
@@ -38,6 +40,19 @@ def test_the_toy_use_case_is_prepared_predicted_and_scored(
     }
     assert metrics["classes"]["PLACE"]["f1"] == 1.0
     assert metrics["macro"]["recall"] == pytest.approx((2 / 3 + 1) / 2)
+    errors = (evaluate_run / "errors.jsonl").read_text("utf-8").splitlines()
+    assert [json.loads(line) for line in errors] == [
+        {
+            "id": "test-2",
+            "error": "missed",
+            "start": 0,
+            "end": 2,
+            "label": "PERSON",
+            "before": "",
+            "text": "Cy",
+            "after": " wrote to Bo from Oslo.",
+        }
+    ]
     read_from = json.loads((evaluate_run / "run.json").read_text("utf-8"))["read_from"]
     assert read_from == [str(prepare_run), str(predict_run)]
 

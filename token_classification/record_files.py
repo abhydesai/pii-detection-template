@@ -18,7 +18,7 @@ class InvalidFile(ValueError):
 
 def write_records(path: Path, records: Iterable[Record]) -> None:
     """Write one record per line. A field that is `None` is left out of its line."""
-    _write_lines(path, (_record_to_json(record) for record in records))
+    write_lines(path, (_record_to_json(record) for record in records))
 
 
 def read_records(path: Path) -> list[Record]:
@@ -34,7 +34,7 @@ def write_predictions(
         {"id": record_id, "spans": [_span_to_json(span) for span in spans]}
         for record_id, spans in predictions
     )
-    _write_lines(path, lines)
+    write_lines(path, lines)
 
 
 def read_predictions(path: Path) -> list[tuple[str, tuple[Span, ...]]]:
@@ -42,7 +42,8 @@ def read_predictions(path: Path) -> list[tuple[str, tuple[Span, ...]]]:
     return [_parse(path, number, line, _prediction) for number, line in _lines(path)]
 
 
-def _write_lines(path: Path, lines: Iterable[Mapping[str, Any]]) -> None:
+def write_lines(path: Path, lines: Iterable[Mapping[str, Any]]) -> None:
+    """Write one JSON object per line."""
     # Every line is made before the file is opened, so a refused one leaves no file.
     text = "".join(
         json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n" for line in lines

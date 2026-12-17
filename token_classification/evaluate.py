@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from token_classification.record_files import read_predictions, read_records
+from token_classification.record_files import read_predictions, read_records, write_lines
 from token_classification.records import (
     InvalidPredictions,
     InvalidRecord,
@@ -15,6 +15,7 @@ from token_classification.records import (
     check_spans,
 )
 from token_classification.run_folder import create_run_folder, find_run_folders
+from token_classification.scoring.errors import list_errors
 from token_classification.use_case import UseCase, load_function, load_use_case
 
 
@@ -39,6 +40,8 @@ def evaluate(use_case_folder: Path, records_file: Path, predictions_file: Path) 
     )
     text = json.dumps(metrics.to_json(), indent=2, allow_nan=False) + "\n"
     (run_folder / "metrics.json").write_text(text, "utf-8")
+    around = use_case.evaluation.characters_around
+    write_lines(run_folder / "errors.jsonl", list_errors(records, predictions, around))
     return run_folder
 
 

@@ -42,6 +42,10 @@ predictor:
     ...
 
 scorer: token_classification/scoring/exact_match.py:score
+
+evaluation:                # may be left out; these are the defaults
+  resamples: 1000          # for the intervals
+  characters_around: 30    # in errors.jsonl; 0 leaves the text out
 ```
 
 - **`classes`** are the labels a span can have.

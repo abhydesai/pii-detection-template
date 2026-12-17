@@ -46,6 +46,14 @@ class PredictorSettings:
 
 
 @dataclass(frozen=True)
+class EvaluationSettings:
+    """What Evaluate needs beside the scorer."""
+
+    resamples: int = 1000  # for the intervals
+    characters_around: int = 30  # in `errors.jsonl`. 0: the file holds no text
+
+
+@dataclass(frozen=True)
 class UseCase:
     """The settings of a use case."""
 
@@ -55,6 +63,7 @@ class UseCase:
     datasets: tuple[DatasetSettings, ...]
     predictor: PredictorSettings
     scorer: str
+    evaluation: EvaluationSettings = EvaluationSettings()
 
 
 class _SettingsLoader(yaml.SafeLoader):
@@ -138,6 +147,10 @@ def _check(use_case: UseCase) -> None:
     names = [dataset.name for dataset in use_case.datasets]
     if not names or len(set(names)) < len(names):
         raise InvalidSettings("datasets must hold at least one, each with its own name")
+    if use_case.evaluation.resamples < 100:
+        raise InvalidSettings("evaluation.resamples must be at least 100")
+    if use_case.evaluation.characters_around < 0:
+        raise InvalidSettings("evaluation.characters_around cannot be below 0")
     for dataset in use_case.datasets:
         _check_dataset(dataset, use_case.classes)
 
