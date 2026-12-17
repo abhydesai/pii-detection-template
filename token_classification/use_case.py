@@ -170,6 +170,8 @@ def _check(use_case: UseCase) -> None:
         raise InvalidSettings("evaluation.characters_around cannot be below 0")
     if use_case.remote is not None and not 0 < use_case.remote.hours < math.inf:
         raise InvalidSettings("remote.hours must be a number above 0")
+    if use_case.remote is not None and not use_case.remote.card.strip():
+        raise InvalidSettings("remote.card must name a card")
     for dataset in use_case.datasets:
         _check_dataset(dataset, use_case.classes)
 

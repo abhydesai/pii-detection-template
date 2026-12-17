@@ -118,6 +118,8 @@ def test_a_number_with_an_exponent_and_no_dot_is_a_number(tmp_path: Path) -> Non
         ({"datasets": []}, "at least one"),
         ({"evaluation": {"resamples": 1}}, "at least 100"),
         ({"evaluation": {"characters_around": -1}}, "below 0"),
+        ({"remote": {"card": " ", "hours": 1}}, "must name a card"),
+        ({"remote": {"card": "small", "hours": 0}}, "a number above 0"),
         ({"datasets.0.seed": True}, "seed must be a int"),
         ({"datasets.0.label_map": {False: "PERSON"}}, "a key of .*label_map"),
         ({"datasets.0.label_map.NAME": "PRESON"}, "PRESON"),
