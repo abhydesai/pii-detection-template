@@ -75,16 +75,14 @@ def _build_analyzer(settings: PresidioSettings) -> Analyzer:
 
     Those that download a model of their own or call a service are refused.
     """
-    import tldextract  # ty: ignore[import-not-found]
-    from presidio_analyzer import (  # ty: ignore[import-not-found]
+    import tldextract
+    from presidio_analyzer import (
         AnalyzerEngine,
         PatternRecognizer,
         RecognizerRegistry,
         predefined_recognizers,
     )
-    from presidio_analyzer.nlp_engine import (  # ty: ignore[import-not-found]
-        SpacyNlpEngine,
-    )
+    from presidio_analyzer.nlp_engine import SpacyNlpEngine
 
     # The recognizer of e-mail addresses checks their domain with this list of domains.
     # It would download the list; this takes the one in the package.

@@ -121,7 +121,8 @@ predictor:
 
 - `descriptions` holds the words that ask the model for each class. Every class needs
   them, and no two classes can have the same.
-- `lowest_score` is the lowest score a span must have. A span's score is the model's.
+- `lowest_score` is the lowest score a span must have, at least 0 and below 1. A span's
+  score is the model's.
 - A text longer than the checkpoint's input is cut into pieces at whitespace, and the
   pieces' spans are joined. The checkpoint's settings give its input's length in words. A
   span that lies across a cut is not found whole.
@@ -137,4 +138,5 @@ predictor:
 
 A baseline is scored by the same scorers on the same test records as the tagger. Presidio,
 GLiNER and their models are in optional dependency groups, so the pipeline and its tests
-install neither.
+install neither. For the same reason, `typings/` declares the types of the parts of these
+packages that are used. A change that uses another part adds it there.

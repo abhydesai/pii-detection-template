@@ -103,6 +103,18 @@ def test_a_text_is_cut_at_whitespace_where_it_has_some(
     assert list(cut_at_whitespace(text, split, 3)) == pieces
 
 
+def test_one_of_two_spans_that_overlap_is_kept(
+    loaded: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    found = [
+        {"start": 0, "end": 3, "label": "a name", "score": 0.6},
+        {"start": 0, "end": 5, "label": "a number", "score": 0.9},
+    ]
+    monkeypatch.setattr(FormModel, "inference", lambda *_, **__: [found])
+    predictor = load(None, SETTINGS, ["PERSON", "CODE"])
+    assert predictor.predict([Record("a", "Ann 7")]) == [[Span(0, 5, "CODE", 0.9)]]
+
+
 def test_settings_with_a_mistake_are_refused() -> None:
     for change, message in [
         ({"descriptions": {"PERSON": "a name"}}, "words to PERSON, CODE"),

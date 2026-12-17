@@ -99,7 +99,7 @@ def load(
     if not 0 <= given.lowest_score < 1:
         raise InvalidSettings("lowest_score must be at least 0 and below 1")
 
-    from gliner import GLiNER  # ty: ignore[import-not-found]
+    from gliner import GLiNER
 
     model = GLiNER.from_pretrained(given.checkpoint, revision=given.revision)
     return GlinerPredictor(model, given.descriptions, given.lowest_score)

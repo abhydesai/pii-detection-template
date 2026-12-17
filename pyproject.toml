@@ -51,6 +51,10 @@ extend-select = ["C901"]
 [tool.ruff.lint.mccabe]
 max-complexity = 15
 
+# The types of the baselines' packages, which the checks do not install.
+[tool.ty.environment]
+extra-paths = ["typings"]
+
 # `--disable-socket` turns network access off, so no test can reach a server.
 [tool.pytest.ini_options]
 testpaths = ["tests", "reference"]
