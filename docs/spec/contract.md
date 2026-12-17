@@ -41,7 +41,8 @@ Rules, each with a test:
 7. **Ids** are unique within a file of records.
 
 `check_record` in `records.py` applies rules 2 to 5 to one record, and `check_records`
-adds rule 7. Both raise `InvalidRecord` with the record's id and the rule that failed.
+adds rule 7. `check_spans` applies rules 2 and 3 alone, for the spans a predictor returns.
+All three raise `InvalidRecord` with the record's id and the rule that failed.
 
 ## The predictor
 
@@ -96,7 +97,8 @@ A prediction's line holds the record's id and its spans:
 ```
 
 `read_records`, `write_records`, `read_predictions` and `write_predictions` in
-`record_files.py` are the only code that reads or writes these files.
+`record_files.py` are the only code that reads or writes these files. A line that does not
+have this shape raises `InvalidFile` with the file and the line's number.
 
 ## The commands
 

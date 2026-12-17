@@ -1,0 +1,104 @@
+"""Records and predictions come back from their files as they were written."""
+
+from pathlib import Path
+
+import pytest
+
+from token_classification.record_files import (
+    InvalidFile,
+    read_predictions,
+    read_records,
+    write_predictions,
+    write_records,
+)
+from token_classification.records import Record, Span, check_records
+
+
+def marked(record_id: str, marked_text: str) -> Record:
+    """Make a record whose one span is the part between the two bars."""
+    before, inside, after = marked_text.split("|")
+    span = Span(len(before), len(before) + len(inside), "NAME")
+    return Record(record_id, before + inside + after, spans=(span,))
+
+
+AWKWARD = {
+    "combining marks": ("Signed by |Renée Zoë| today", "Renée Zoë"),
+    "joined emoji": ("\U0001f468‍\U0001f469‍\U0001f467 of |Ann|!", "Ann"),
+    "outside the basic plane": ("\U0001d49c\U00020000 and |\U00020001x|", "\U00020001x"),
+    "CRLF line ends": ("One\r\n|Ann\r\nLee|\r\n", "Ann\r\nLee"),
+    "a lone carriage return": ("One\r|Ann|\r", "Ann"),
+    "line separators": ("One \x85|Ann|\x0c", "Ann"),
+    "a no-break space": ("Dr |Ann Lee|", "Ann Lee"),
+    "right-to-left text": ("שלום |דנה כהן| מאוסלו", "דנה כהן"),
+    "a byte order mark": ("﻿|Ann| left", "Ann"),
+}
+
+
+@pytest.mark.parametrize("kind", AWKWARD)
+def test_offsets_hold_on_awkward_text_through_a_write_and_a_read(
+    kind: str, tmp_path: Path
+) -> None:
+    marked_text, name = AWKWARD[kind]
+    record = marked(kind, marked_text)
+    write_records(tmp_path / "records.jsonl", [record, Record("next", "More.")])
+
+    read, following = read_records(tmp_path / "records.jsonl")
+
+    assert read == record
+    assert following.id == "next"
+    check_records([read], ["NAME"], has_question=False)
+    assert read.spans is not None
+    assert read.text[read.spans[0].start : read.spans[0].end] == name
+
+
+def test_every_field_and_the_lack_of_one_survive_a_write_and_a_read(
+    tmp_path: Path,
+) -> None:
+    records = [
+        Record("unlabelled", "Ann."),
+        Record("no spans", "Ann.", spans=()),
+        Record("full", "Ann.", "Who?", (Span(0, 3, "NAME"),), "group-1"),
+    ]
+    write_records(tmp_path / "records.jsonl", records)
+
+    assert read_records(tmp_path / "records.jsonl") == records
+    unlabelled, *_ = (tmp_path / "records.jsonl").read_text("utf-8").splitlines()
+    assert unlabelled == '{"id": "unlabelled", "text": "Ann."}'
+
+
+def test_predictions_keep_their_scores_order_and_repeated_ids(tmp_path: Path) -> None:
+    predictions = [
+        ("b", (Span(0, 3, "NAME", 0.98), Span(4, 6, "NAME"))),
+        ("a", ()),
+        ("b", ()),
+    ]
+    write_predictions(tmp_path / "predictions.jsonl", predictions)
+
+    assert read_predictions(tmp_path / "predictions.jsonl") == predictions
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ('{"id": "a", "text": "Ann."', "line 2"),
+        ("", "line 2"),
+        ('["a", "Ann."]', "JSON object"),
+        ('{"id": "a"}', "missing text"),
+        ('{"id": 7, "text": "Ann."}', "id has the wrong type"),
+        ('{"id": "a", "text": "Ann.", "label": "x"}', "unknown key label"),
+        ('{"id": "a", "text": "Ann.", "spans": null}', "spans has the wrong type"),
+        ('{"id": "a", "text": "Ann.", "spans": [{"start": 0}]}', "missing end, label"),
+        (
+            '{"id": "a", "text": "Ann", "spans": [{"start": 0.0, "end": 3, "label": "N"}]}',
+            "start has the wrong type",
+        ),
+    ],
+)
+def test_a_line_that_is_not_a_record_is_refused_with_its_number(
+    line: str, problem: str, tmp_path: Path
+) -> None:
+    path = tmp_path / "records.jsonl"
+    path.write_text('{"id": "first", "text": "Ann."}\n' + line + "\n", "utf-8")
+    with pytest.raises(InvalidFile, match=problem) as refused:
+        read_records(path)
+    assert f"{path}, line 2" in str(refused.value)
