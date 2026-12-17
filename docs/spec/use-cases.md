@@ -56,7 +56,7 @@ evaluation:                # may be left out; these are the defaults
 - **`split`** of `official` keeps the dataset's own training, development and test parts.
   `by_group` splits by the records' groups with the dataset's `seed`, 1 when it gives
   none, and its `shares`, such as `{train: 0.8, development: 0.1, test: 0.1}`. It fails
-  when one text appears in two parts, or when a part gets no record.
+  when one text appears in two parts, or when there are fewer groups than parts.
 - **`source`** and **`sha256`** are both left out when a dataset is not downloaded. Its
   files are then put into `data/<name>/` by hand.
 

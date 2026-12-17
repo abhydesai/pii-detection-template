@@ -18,23 +18,25 @@ a link to that file. A reader starts here and opens only the area files the task
 
 ## What the app does
 
-`token-classification-template` is a Python pipeline for token classification: it takes a
-text and returns spans, each a start, an end and a class. Named entity recognition and PII
-detection are two uses of it.
+PII Detection Template is a Python pipeline that detects personal information (PII) in a
+text and measures how well it does so. It takes a text and returns spans, each a start, an
+end and a class, which is the PII type. It is for someone who has their own text and their
+own PII types.
 
-The pipeline's code holds nothing about a domain or a dataset. A use case is a folder that
-supplies its classes, its datasets and how to read them. Someone who starts from this repo
-adds a folder for their use case and prepares data, trains, predicts and scores with the
-same four commands, without changing the pipeline's code.
+The pipeline's code holds nothing about a PII type or a dataset, so inside it is a general
+pipeline for token classification. A use case is a folder that supplies its classes, its
+datasets and how to read them. Someone who starts from this repo adds a folder for their
+use case and prepares data, trains, predicts and scores with the same four commands,
+without changing the pipeline's code.
 
 The project is a template. It builds the least that works, puts each part that differs
 between uses behind a swap point, and lists what it leaves out and where each would
 attach. A swap point is a part with one built implementation that someone starting from
 the template is likely to replace.
 
-The pipeline is shown correct by reproducing published scores: CoNLL-2003 for named
-entities, and TAB, the Text Anonymization Benchmark, for personal information in court
-cases.
+Two datasets show the pipeline correct. TAB, the Text Anonymization Benchmark, is the PII
+use case: personal information in court cases. CoNLL-2003, a dataset of named entities, is
+a check that the training code reproduces a published score.
 
 ## How it works
 

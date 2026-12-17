@@ -257,6 +257,39 @@ wheels = [
 ]
 
 [[package]]
+name = "pii-detection-template"
+version = "0"
+source = { editable = "." }
+dependencies = [
+    { name = "pyyaml" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "lefthook" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-socket" },
+    { name = "ruff" },
+    { name = "seqeval" },
+    { name = "ty" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pyyaml" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "lefthook" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-socket" },
+    { name = "ruff" },
+    { name = "seqeval" },
+    { name = "ty" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -544,39 +577,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/56/97/b4748951a683e369513691c8eea33d100298d556308dcb0ab66b132a67f0/threadpoolctl-3.8.0.tar.gz", hash = "sha256:01080674ad7ac6182429c918a79de92da789bb448acc02fc0b620b1abd6b6137", size = 39424, upload-time = "2026-11-05T11:08:51.112Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/54/1b/831f2de4840a25db1dd7b1afea433ccafe6bb10aca07e13264f2079462d0/threadpoolctl-3.8.0-py3-none-any.whl", hash = "sha256:f1b49c82704d50f13ffae019c727b0fa4f6791a58f48f06a09c45face1be66da", size = 32091, upload-time = "2026-11-05T11:08:49.773Z" },
-]
-
-[[package]]
-name = "token-classification-template"
-version = "0"
-source = { editable = "." }
-dependencies = [
-    { name = "pyyaml" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "lefthook" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "pytest-socket" },
-    { name = "ruff" },
-    { name = "seqeval" },
-    { name = "ty" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "pyyaml" }]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "lefthook" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "pytest-socket" },
-    { name = "ruff" },
-    { name = "seqeval" },
-    { name = "ty" },
 ]
 
 [[package]]
