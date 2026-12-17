@@ -138,7 +138,7 @@ data files not counted.
 | 5.2 | 1 | The join |
 | 5.3 | 2 | Presidio; then GLiNER |
 | 6.1 | 2 | The reader and settings; then the scorer and the target |
-| 6.2 | 2 | The target without a margin and the scorer's fixes; then the results of the run |
+| 6.2 | 3 | The target without a margin and the scorer's fixes; then Presidio and GLiNER on TAB; then the results of the run |
 | 7.1 | 1 | The README, the changelog and the version |
 
 ### Steps that wait on the developer
@@ -172,7 +172,8 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 5 and step 6.1 are done. Start at step 6.2.
+Stages 0 to 5 and step 6.1 are done. In step 6.2 the first two pull requests are the
+target and the baselines, and the run waits on the developer.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

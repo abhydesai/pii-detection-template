@@ -19,7 +19,7 @@ class GlinerSettings:
 
     checkpoint: str  # its name on the Hugging Face Hub
     revision: str  # the checkpoint's pinned revision
-    descriptions: dict[str, str]  # each class to the words that ask the model for it
+    descriptions: dict[str, tuple[str, ...]]  # each class to what the model is asked
     lowest_score: float = 0.5  # that a span must have
 
 
@@ -27,10 +27,15 @@ class GlinerPredictor:
     """Returns the spans the model finds when it is asked for the classes."""
 
     def __init__(
-        self, model: Any, descriptions: Mapping[str, str], lowest_score: float
+        self,
+        model: Any,
+        descriptions: Mapping[str, Sequence[str]],
+        lowest_score: float,
     ) -> None:
         self._model = model  # a `gliner.GLiNER`
-        self._classes = {words: label for label, words in descriptions.items()}
+        self._classes = {
+            words: label for label, asked in descriptions.items() for words in asked
+        }
         self._lowest_score = lowest_score
 
     def predict(self, records: Sequence[Record]) -> list[list[Span]]:
@@ -88,13 +93,17 @@ def load(
 
     The checkpoint is downloaded when it is used for the first time. This refuses the
     usual mistakes in the settings. It does not check that the checkpoint exists, which
-    the download does.
+    the download does, nor that two wordings differ in more than case or spaces.
     """
     given = build_settings(GlinerSettings, dict(settings), "predictor.settings")
     if set(given.descriptions) != set(classes):
         raise InvalidSettings(f"descriptions must give words to {', '.join(classes)}")
-    words = list(given.descriptions.values())
-    if not all(text.strip() for text in words) or len(set(words)) < len(words):
+    words = [text for asked in given.descriptions.values() for text in asked]
+    if not all(given.descriptions.values()) or not all(text.strip() for text in words):
+        raise InvalidSettings(
+            "descriptions must give each class words that are not empty"
+        )
+    if len(set(words)) < len(words):
         raise InvalidSettings("descriptions must give each class words of its own")
     if not 0 <= given.lowest_score < 1:
         raise InvalidSettings("lowest_score must be at least 0 and below 1")

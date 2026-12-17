@@ -1,0 +1,56 @@
+# Presidio on TAB, as a baseline. The entity types are those of the paper's default mode.
+name: tab-presidio
+classes: [MASK]
+has_question: false
+
+datasets:
+  - name: tab # prepared by the use case this folder is in
+    reader: use_cases/tab/reader.py:read_tab
+    licence: MIT
+    split: official
+    label_map: {MASK: MASK}
+
+predictor:
+  load: token_classification/baselines/presidio.py:load
+  settings:
+    recognizers: # all that Presidio uses for English unless told otherwise
+      - SpacyRecognizer
+      - CreditCardRecognizer
+      - CryptoRecognizer
+      - DateRecognizer
+      - EmailRecognizer
+      - IbanRecognizer
+      - IpRecognizer
+      - MacAddressRecognizer
+      - MedicalLicenseRecognizer
+      - NhsRecognizer
+      - PhoneRecognizer
+      - UrlRecognizer
+      - UsBankRecognizer
+      - UsItinRecognizer
+      - UsLicenseRecognizer
+      - UsPassportRecognizer
+      - UsSsnRecognizer
+    model: use_cases/tab/data/models/en_core_web_lg-3.8.0
+    entities: # every type they find but ORGANIZATION, which the default mode leaves out
+      PERSON: MASK
+      LOCATION: MASK
+      NRP: MASK # a nationality, a religion or a political group
+      DATE_TIME: MASK
+      CREDIT_CARD: MASK
+      CRYPTO: MASK
+      EMAIL_ADDRESS: MASK
+      IBAN_CODE: MASK
+      IP_ADDRESS: MASK
+      MAC_ADDRESS: MASK
+      MEDICAL_LICENSE: MASK
+      PHONE_NUMBER: MASK
+      UK_NHS: MASK
+      URL: MASK
+      US_BANK_NUMBER: MASK
+      US_DRIVER_LICENSE: MASK
+      US_ITIN: MASK
+      US_PASSPORT: MASK
+      US_SSN: MASK
+
+scorer: use_cases/tab/scorer.py:score

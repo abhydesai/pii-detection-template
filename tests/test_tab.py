@@ -54,6 +54,12 @@ def test_the_settings_can_be_loaded() -> None:
     assert load_use_case(USE_CASE).classes == ("MASK",)
 
 
+@pytest.mark.parametrize("baseline", ["tab_presidio", "tab_gliner"])
+def test_the_baselines_settings_can_be_loaded(baseline: str) -> None:
+    use_case = load_use_case(REPO_ROOT / "use_cases" / baseline)
+    assert use_case.classes == load_use_case(USE_CASE).classes
+
+
 def test_each_annotators_masks_are_a_record_of_the_document(tmp_path: Path) -> None:
     first = [mention("Ann Lee", "DIRECT", "e1"), mention("Norway", "NO_MASK", "e2")]
     second = [mention("Oslo", "QUASI", "e3"), mention("Ann Lee", "DIRECT", "e4")]
