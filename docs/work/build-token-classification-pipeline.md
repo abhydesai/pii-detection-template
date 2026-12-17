@@ -138,7 +138,7 @@ data files not counted.
 | 5.2 | 1 | The join |
 | 5.3 | 2 | Presidio; then GLiNER |
 | 6.1 | 2 | The reader and settings; then the scorer and the target |
-| 6.2 | 1 | The results of the run |
+| 6.2 | 2 | The target without a margin and the scorer's fixes; then the results of the run |
 | 7.1 | 1 | The README, the changelog and the version |
 
 ### Steps that wait on the developer
