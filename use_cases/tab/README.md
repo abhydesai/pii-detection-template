@@ -128,7 +128,7 @@ Each has a use case folder of its own beside this one, with `settings.yaml` only
 - `use_cases/tab_presidio/` runs Presidio's recognizers for English with every entity type
   they find except organizations, as in the paper's default mode.
 - `use_cases/tab_gliner/` asks `knowledgator/gliner-pii-base-v1.0` for nine kinds of
-  entity, taken from the benchmark's entity types, at its default lowest score of 0.5.
+  entity, taken from the benchmark's entity types, at the lowest score of 0.5 that the predictor takes when its settings give none.
   That score was not tuned.
 
 Both are scored with `scorer.py` on the test records of this use case's prepare run:

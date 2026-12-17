@@ -172,7 +172,8 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 5 and step 6.1 are done. In step 6.2 the target and the baselines are merged, and the run waits on the developer.
+Stages 0 to 5 and step 6.1 are done. In step 6.2 the first two pull requests are the
+target and the baselines, and the run waits on the developer.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

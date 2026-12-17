@@ -93,7 +93,7 @@ def load(
 
     The checkpoint is downloaded when it is used for the first time. This refuses the
     usual mistakes in the settings. It does not check that the checkpoint exists, which
-    the download does.
+    the download does, nor that two wordings differ in more than case or spaces.
     """
     given = build_settings(GlinerSettings, dict(settings), "predictor.settings")
     if set(given.descriptions) != set(classes):

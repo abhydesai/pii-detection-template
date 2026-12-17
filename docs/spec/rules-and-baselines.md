@@ -138,7 +138,8 @@ predictor:
 
 A baseline is scored by the same scorers on the same test records as the tagger. Its
 settings are a use case folder of their own, such as `use_cases/tab_presidio/`, which
-names the scorer of the use case it is compared in and prepares no data. Presidio,
+names the dataset and the scorer of the use case it is compared in. It is not prepared
+itself: it predicts on that use case's prepared test records. Presidio,
 GLiNER and their models are in optional dependency groups, so the pipeline and its tests
 install neither. For the same reason, `typings/` declares the types of the parts of these
 packages that are used. A change that uses another part adds it there.
