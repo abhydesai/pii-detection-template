@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 470" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>The four commands, the records between them and the swap points</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3D4858"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#FFFFFF"/>
+
+  <!-- the use case folder -->
+  <rect x="20" y="20" width="940" height="110" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
+  <text x="36" y="44" font-weight="bold" fill="#1B2430">A use case folder</text>
+  <text x="36" y="64" fill="#3D4858">settings: classes, question or not, datasets, label maps</text>
+  <rect x="150" y="80" width="150" height="36" rx="6" fill="#FFF4D6" stroke="#B8860B"/>
+  <text x="225" y="103" text-anchor="middle" fill="#1B2430">Reader</text>
+  <rect x="500" y="80" width="150" height="36" rx="6" fill="#FFF4D6" stroke="#B8860B"/>
+  <text x="575" y="103" text-anchor="middle" fill="#1B2430">Predictor</text>
+  <rect x="790" y="80" width="150" height="36" rx="6" fill="#FFF4D6" stroke="#B8860B"/>
+  <text x="865" y="103" text-anchor="middle" fill="#1B2430">Scorer</text>
+  <text x="690" y="44" fill="#3D4858">Yellow boxes are swap points</text>
+
+  <!-- the four commands -->
+  <g fill="#E3ECFA" stroke="#2F5DA8">
+    <rect x="150" y="200" width="150" height="56" rx="8"/>
+    <rect x="380" y="200" width="150" height="56" rx="8"/>
+    <rect x="610" y="200" width="150" height="56" rx="8"/>
+    <rect x="790" y="330" width="150" height="56" rx="8"/>
+  </g>
+  <g text-anchor="middle" fill="#1B2430" font-weight="bold">
+    <text x="225" y="233">1. Prepare</text>
+    <text x="455" y="233">2. Fit</text>
+    <text x="685" y="233">3. Predict</text>
+    <text x="865" y="363">4. Evaluate</text>
+  </g>
+
+  <!-- swap point connections -->
+  <g stroke="#B8860B" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)">
+    <line x1="225" y1="116" x2="225" y2="198"/>
+    <line x1="555" y1="116" x2="470" y2="198"/>
+    <line x1="595" y1="116" x2="670" y2="198"/>
+    <line x1="865" y1="116" x2="865" y2="328"/>
+  </g>
+
+  <!-- data in -->
+  <text x="20" y="224" fill="#3D4858">A dataset's</text>
+  <text x="20" y="242" fill="#3D4858">own files</text>
+  <line x1="100" y1="228" x2="148" y2="228" stroke="#3D4858" marker-end="url(#arrow)"/>
+
+  <!-- prepare to fit -->
+  <line x1="300" y1="228" x2="378" y2="228" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="339" y="172" text-anchor="middle" fill="#3D4858">training and</text>
+  <text x="339" y="189" text-anchor="middle" fill="#3D4858">development</text>
+  <text x="339" y="206" text-anchor="middle" fill="#3D4858">records</text>
+
+  <!-- fit to predict -->
+  <line x1="530" y1="228" x2="608" y2="228" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="569" y="268" text-anchor="middle" fill="#3D4858">a fitted</text>
+  <text x="569" y="284" text-anchor="middle" fill="#3D4858">predictor</text>
+
+  <!-- records to predict and evaluate -->
+  <path d="M 225 256 L 225 358 L 788 358" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="240" y="378" fill="#3D4858">test records, with their labels</text>
+  <path d="M 420 358 L 420 310 L 640 310 L 640 258" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="432" y="330" fill="#3D4858">records, labelled or not</text>
+
+  <!-- predict to evaluate -->
+  <path d="M 720 256 L 720 344 L 788 344" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="728" y="300" fill="#3D4858">spans</text>
+
+  <!-- output -->
+  <line x1="865" y1="386" x2="865" y2="424" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="950" y="446" text-anchor="end" fill="#1B2430">metrics, and the missed and wrong spans</text>
+
+  <!-- where it runs -->
+  <rect x="380" y="400" width="300" height="50" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
+  <text x="530" y="421" text-anchor="middle" fill="#3D4858">A real Fit runs on a rented GPU.</text>
+  <text x="530" y="439" text-anchor="middle" fill="#3D4858">Everything else runs on one machine.</text>
+</svg>

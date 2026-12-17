@@ -1,0 +1,57 @@
+# Training runs
+
+Where each part of the work runs, and how a fit is run on a rented GPU.
+
+## Where each part runs
+
+| Part | Where |
+|---|---|
+| A real training run | A rented GPU at RunPod |
+| Prepare, Predict, Evaluate, the export and the timings | The developer's machine |
+| A trial of the fit command on a few records | The developer's machine |
+| The tests and CI | A CPU, with no network |
+
+## The trial before a paid run
+
+`uv run python -m token_classification fit --use-case <folder> --trial` runs the same fit
+on a few records of each part for a few steps, on whatever device the machine has. It
+then predicts and evaluates on those records. It checks that the data loads, the loss
+falls, and the predictor saves, loads and predicts. Its scores mean nothing. A paid run
+starts only after its trial has passed.
+
+## The run on a rented GPU
+
+`uv run python -m token_classification.remote_fit --use-case <folder> --seeds 1,2,3,4,5`
+does the following.
+
+1. Checks that the trial has passed for this use case at this git commit.
+2. Creates one pod at RunPod with the card and the time limit the settings give.
+3. Copies to it the repo at the current commit, `uv.lock` and the prepare run.
+4. Runs the fit there once per seed, then Predict and Evaluate on the test records.
+5. Copies each fit run and its metrics back and checks the copies against their hashes.
+6. Ends the pod.
+
+Rules, each with a test against a made-up provider:
+
+- **The pod ends itself.** Its start command sets a time limit, and when the limit passes
+  the pod removes itself, whether or not the developer's machine is still connected.
+- **The script ends the pod on every way out,** a failure and an interrupt included.
+- **Ending a pod that is already gone is not an error.**
+- **Nothing is deleted on the pod before its copy is checked.**
+- The key for RunPod is read from the environment. It is never written to a file, a log
+  or a run folder.
+
+The provider is behind a small interface, `create`, `run`, `copy_to`, `copy_from` and
+`end`, in `remote/provider.py`. `remote/runpod.py` is the built one. The tests use a local
+one that runs the commands in a folder on the same machine.
+
+## What a training run reports
+
+For a run on several seeds, `remote_fit` writes one table: each seed's test scores, and
+their mean and standard deviation. The use case's target is compared with the mean.
+
+## Cost
+
+A paid run needs the developer's go each time, given with the card and the expected cost
+in front of them. The build's pull requests add code and tests only. No pull request
+starts a pod.

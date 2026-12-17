@@ -1,0 +1,76 @@
+# Rules and baselines
+
+Three more predictors behind the contract in [contract.md](contract.md), and the function
+that joins two predictors into one. None of them has a fit.
+
+## The rules predictor
+
+In `token_classification/rules/`. A rule finds a structured identifier by its form.
+
+```yaml
+predictor:
+  load: token_classification/rules/predictor.py:load
+  settings:
+    rules:
+      - name: card_number
+        label: CARD
+        pattern: '\b(?:\d[ -]?){13,19}\b'
+        validator: luhn            # optional: a named check on the matched text
+        score: 0.9                 # the score its spans carry
+```
+
+- A rule is a regular expression, the class its matches get, an optional validator and the
+  score its spans carry.
+- A validator is a named function that takes the matched text and says whether it is well
+  formed. Built: `luhn` for card numbers, `iban` through `python-stdnum`, and `phone`
+  through `phonenumbers`. A match that fails its validator is dropped.
+- A validator shows that a value is well formed, not that it is what the class says: one
+  random string of digits in ten passes the card check. A rule's score says how far to
+  trust it.
+- Where two rules match overlapping characters, the span with the higher score is kept,
+  then the longer one.
+
+## Joining two predictors
+
+`join` in `token_classification/join_predictors.py` makes one predictor of several.
+
+```yaml
+predictor:
+  load: token_classification/join_predictors.py:load
+  settings:
+    parts:
+      - {name: rules,  priority: 2, load: ..., settings: {...}}
+      - {name: tagger, priority: 1, load: ..., settings: {...}, fit_run: ...}
+```
+
+- Each part predicts on its own. Where spans of two parts overlap, the span of the part
+  with the higher priority is kept. Within one priority the higher score wins, then the
+  longer span, then the earlier start.
+- The result follows the contract: no two spans overlap.
+- The same function settles overlapping spans inside one predictor's output, which
+  Presidio and GLiNER both produce.
+
+## Presidio
+
+In `token_classification/baselines/presidio.py`. It runs Microsoft Presidio's analyzer
+and returns its results as spans.
+
+- The settings give the recognizers to run, the language model and a map from Presidio's
+  entity types to the use case's classes. An entity type with no entry is dropped.
+- The language model is loaded from a local path. Nothing is downloaded at prediction.
+
+## GLiNER
+
+In `token_classification/baselines/gliner.py`. It runs a GLiNER checkpoint with no
+training, asking it for the use case's classes.
+
+- The settings give the checkpoint and its revision, the words that describe each class
+  to the model, and the lowest score a span must have.
+- A text longer than the checkpoint's input is cut into pieces at whitespace, and the
+  pieces' spans are joined.
+
+## How baselines are scored
+
+A baseline is scored by the same scorers on the same test records as the tagger. Presidio,
+GLiNER and their models are in optional dependency groups, so the pipeline and its tests
+install neither.

@@ -1,0 +1,126 @@
+# The contract
+
+The types every part of the pipeline shares, the files the commands pass between them, and
+the run folder. The code is in `token_classification/`.
+
+## The span and the record
+
+```python
+@dataclass(frozen=True)
+class Span:
+    start: int                    # the first character of the span
+    end: int                      # one past its last character
+    label: str                    # one of the use case's classes
+    score: float | None = None    # predictions only; each predictor says what it means
+
+
+@dataclass(frozen=True)
+class Record:
+    id: str
+    text: str
+    question: str | None = None
+    spans: tuple[Span, ...] | None = None    # None: unlabelled. (): labelled, no spans
+    group: str | None = None                 # None: the record is its own group
+```
+
+Rules, each with a test:
+
+1. **Offsets** count Python characters (code points) of `text` exactly as the dataset
+   gives it. Nothing normalizes, strips or re-encodes the text between the reader and the
+   scorer.
+2. **A span** has `0 <= start < end <= len(text)`, and its label is one of the use case's
+   classes.
+3. **Spans of one record do not overlap.** Two spans may touch.
+4. **Labelled or not.** `spans` of `None` means the record is unlabelled. An empty tuple
+   means it is labelled and has no spans. The two are never treated alike.
+5. **The question** is set per use case. When the use case's settings say records have a
+   question, every record has a non-empty one. Otherwise no record has one. A record that
+   disagrees is refused.
+6. **The group** ties together records that share a text, such as several questions about
+   one context. A split and a resampling keep a group on one side.
+7. **Ids** are unique within a file of records.
+
+`check_record` in `records.py` applies rules 2 to 5 to one record, and `check_records`
+adds rule 7. Both raise `InvalidRecord` with the record's id and the rule that failed.
+
+## The predictor
+
+```python
+class Predictor(Protocol):
+    def predict(self, records: Sequence[Record]) -> list[list[Span]]:
+        """Return the spans of each record, in the records' order."""
+
+
+class FittablePredictor(Predictor, Protocol):
+    @classmethod
+    def fit(
+        cls,
+        train: Sequence[Record],
+        development: Sequence[Record],
+        settings: Mapping[str, Any],
+        classes: Sequence[str],
+        folder: Path,
+    ) -> None:
+        """Train on the records and write everything a load needs into the folder."""
+```
+
+- A predictor reads a record's `text` and `question` only. Predict passes it records with
+  `spans` set to `None`, so it cannot read labels.
+- The spans a predictor returns follow rules 2 and 3 above. Predict checks them and fails
+  with the record's id when they do not.
+- A predictor is made by a function the use case's settings name:
+  `load(folder: Path | None, settings, classes) -> Predictor`. A predictor with no fit,
+  such as rules, is loaded with `folder` of `None`.
+- A predictor that uses thresholds sets them on the development records during fit and
+  writes them into its folder. Loading applies them. Evaluate never sets one.
+- What is inside a predictor does not show here: tokens, tags, windows and probabilities
+  belong to the tagger and are in [tagger.md](tagger.md).
+
+## The files
+
+Records and predictions are JSON Lines files, one JSON object per line, in UTF-8.
+
+A record's line:
+
+```json
+{"id": "doc-1", "text": "Ann lives in Oslo.", "group": "doc-1",
+ "spans": [{"start": 0, "end": 3, "label": "PERSON"}]}
+```
+
+A key that is `None` is left out of the line, so an unlabelled record has no `spans` key.
+
+A prediction's line holds the record's id and its spans:
+
+```json
+{"id": "doc-1", "spans": [{"start": 0, "end": 3, "label": "PERSON", "score": 0.98}]}
+```
+
+`read_records`, `write_records`, `read_predictions` and `write_predictions` in
+`record_files.py` are the only code that reads or writes these files.
+
+## The commands
+
+`uv run python -m token_classification <command> --use-case <folder>` runs a command.
+
+| Command | Reads | Writes into its run folder |
+|---|---|---|
+| `prepare` | The use case's datasets, through its readers | `train.jsonl`, `development.jsonl`, `test.jsonl`, and any file a reader keeps beside them |
+| `fit` | `train.jsonl` and `development.jsonl` of a prepare run | `predictor/`, the folder the predictor loads from |
+| `predict` | A file of records and, for a fitted predictor, a fit run | `predictions.jsonl` |
+| `evaluate` | A file of labelled records and a `predictions.jsonl` | `metrics.json` and `errors.jsonl` |
+
+- `evaluate` refuses predictions whose ids are missing, extra or repeated against the
+  records. A record with no prediction is an error, never an empty prediction.
+- `evaluate` refuses a record that is unlabelled.
+
+## The run folder
+
+Every command writes `runs/<command>/<date>-<time>-<name>/` under the use case folder. The
+folder holds:
+
+- `settings.yaml`: the use case's settings as the command read them.
+- `run.json`: the command, its arguments, the git commit, the seed, the versions of the
+  installed packages, and the run folders it read from.
+- The command's results, as in the table above.
+
+A run folder is never written twice. `runs/` is git-ignored.

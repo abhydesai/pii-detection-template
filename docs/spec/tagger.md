@@ -1,0 +1,98 @@
+# The tagger
+
+The predictor this repo builds, in `token_classification/tagger/`. It is an encoder from
+Hugging Face `transformers` with a tagging head. Everything on this page is inside the
+predictor. None of it is part of the contract.
+
+## Settings
+
+```yaml
+predictor:
+  load: token_classification/tagger/predictor.py:load
+  settings:
+    encoder: bert-base-cased      # any checkpoint with a fast tokenizer
+    revision: "..."               # the checkpoint's pinned revision
+    window_tokens: 512            # the longest input, special tokens included
+    overlap_tokens: 128           # text tokens shared by two neighbouring windows
+    epochs: 4
+    learning_rate: 3.0e-5
+    batch_size: 16
+    seed: 1
+    thresholds: false             # true sets a threshold per class on development
+```
+
+## From spans to tags
+
+The tags are BIO: `O`, and `B-` and `I-` for each class.
+
+- The tokenizer's offsets give each token its characters in the text. Tags are built from
+  the record's spans and these offsets only, never by pairing two lists by position.
+- A token whose characters overlap a span gets that span's class. The first such token of
+  a span gets `B-` and the rest `I-`, so two touching spans of one class stay two spans.
+- Special tokens, padding and the question's tokens get no tag and are left out of the
+  loss.
+- A span that starts or ends inside a token cannot be expressed in tags. The tagger counts
+  such spans per dataset and writes the share into the fit run. That share is the ceiling
+  on exact match for this tokenizer.
+
+## The question
+
+When the use case has a question, each window's input is the pair of the question and a
+stretch of the text. The question's tokens are taken from the window's length first. A
+question that leaves fewer text tokens than twice the overlap is an error, with the
+record's id.
+
+## Windows
+
+A text longer than one window is cut into windows over its text tokens, each sharing
+`overlap_tokens` with the next. A text of any length is covered, and nothing is cut off
+silently.
+
+- **In training** each window is one example. A token that sits in two windows is counted
+  in the loss in one of them, the window where it is furthest from an edge.
+- **In prediction** the windows' scores are joined before any decoding: each text token
+  takes its scores from the window where it is furthest from an edge. The record then has
+  one row of scores per text token, and the tags are decoded once for the whole record.
+
+A span across the edge of a window is therefore predicted whole.
+
+## From tags to spans
+
+- Each token's tag is the one with the highest score. An `I-` tag that does not continue a
+  span of its class starts a new span.
+- A run of tokens with one class becomes a span from the first token's first character to
+  the last token's last character. Whitespace at either end of the span is trimmed, since
+  some tokenizers count the space before a word as part of the token.
+- A span's score is the mean, over its tokens, of the probability of the span's class. It
+  ranks spans. It is not a calibrated probability.
+
+## Thresholds
+
+With `thresholds: true`, fit ends by predicting the development records and choosing, for
+each class, the lowest score a span of that class must have. The choice is the value that
+gives the highest F1 of that class under exact match on the development records, and the
+lowest such value on a tie. The thresholds and the development scores behind them are
+written into the predictor's folder, and loading applies them. A class with no label span
+in the development records gets no threshold.
+
+## Training
+
+- The loop is `transformers`' `Trainer`. The model is the checkpoint's
+  `AutoModelForTokenClassification`.
+- The development records choose the epoch that is kept, by micro F1 under exact match.
+- Fit writes into the predictor's folder: the model, the tokenizer, the classes, the
+  settings, the thresholds, and the share of spans the tags cannot express.
+- The same seed gives the same model on the same machine.
+
+## The export for a CPU
+
+`uv run python -m token_classification.tagger.export --fit-run <folder>` writes the model
+as an ONNX file, and a second file quantized to 8 bits, into a new predictor folder. A
+predictor loaded from that folder runs on ONNX Runtime and needs neither `torch` nor a
+network.
+
+- The export checks that the ONNX model gives the same spans as the original on the
+  development records, and reports the difference in score for the 8-bit file.
+- `uv run python -m token_classification.tagger.timing` times prediction on a CPU, from
+  text in to spans out, at a fixed number of threads after a warm-up. It reports the
+  median and the 95th percentile per record, by length of text.

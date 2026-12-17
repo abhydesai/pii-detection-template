@@ -1,0 +1,92 @@
+# Decisions
+
+A dated log of decisions about this repo: what was chosen, and what was turned down or not
+built.
+
+## Keeping this log
+
+- Add an entry when the user decides for or against something that someone might later
+  question or redo, for example a feature that was considered and not built. Leave out
+  routine implementation detail.
+- Add new entries at the end. Don't edit old entries. To reverse a decision, add a new
+  entry that names the one it replaces.
+- Before proposing a new approach or feature, search this file for an earlier decision on
+  it.
+- When this file gets long, move the older entries to `docs/decisions/` and link to them
+  from here.
+
+## Entry format
+
+```markdown
+### YYYY-MM-DD: the decision in one sentence
+
+- Why: the reason, in a sentence or two.
+- Rejected or not built: what was turned down, and why.
+```
+
+## Log
+
+### 2026-12-16: the output of every use case is spans, each a start, an end and a class
+
+- Why: this covers every token classification formulation. The class is whatever the use
+  case says it is, such as an entity type or a level of relevance.
+- Rejected or not built: a separate stage that adds a second label to a span.
+
+### 2026-12-16: a question is an optional input, set per use case
+
+- Why: some uses tag a text in the light of a question about it. Within one use case every
+  record has a question or none does, so a predictor always sees input of one shape.
+- Rejected or not built: a question on some records of a use case and not on others.
+
+### 2026-12-16: the contract is a predictor of text in and spans out, and is not tied to a transformer
+
+- Why: a predictor can be a trained model, rules, heuristics or a mix. The transformer
+  tagger is the one built here, and its tokens, tags, windows and thresholds stay inside
+  it.
+- Rejected or not built: stages or record fields that only a tagger needs.
+
+### 2026-12-16: a record is labelled or not; predict runs on both, fit and evaluate need labels
+
+- Why: prediction is run on new text with no labels, and scoring needs them.
+
+### 2026-12-16: generating training data is not part of the pipeline
+
+- Why: a token classification problem normally comes with training data. A use case with
+  none makes its data outside the pipeline, and a reader then reads it.
+- Rejected or not built: stages that write documents with a language model or label real
+  text with one.
+
+### 2026-12-16: the pipeline's scorers are general, and a use case with a custom score brings its own
+
+- Why: exact match and character level suit any use case. A score defined by one
+  benchmark or competition belongs to that use case.
+
+### 2026-12-16: fit takes training and development records, a record has a group, and a predicted span can have a score
+
+- Why: a review of the draft specs showed that any predictor that learns needs development
+  records to stop and to set thresholds, that records sharing a text must stay on one side
+  of a split, and that rules and baselines return scores too.
+
+### 2026-12-16: training on datasets that label different classes is not built
+
+- Why: neither use case of the first build mixes datasets, so nothing would exercise it.
+  `docs/SPEC.md` says where it would attach.
+
+### 2026-12-16: the second use case is TAB, the Text Anonymization Benchmark
+
+- Why: it is open under the MIT licence, real text with character offsets and long
+  documents, and has a peer-reviewed published score.
+- Rejected or not built: a Kaggle PII dataset, whose test set is hidden, and a Spanish
+  clinical dataset, which would change the encoder.
+
+### 2026-12-16: real training runs on a rented GPU; everything else runs on the developer's machine
+
+- Why: an encoder is not trained on a CPU. Before each paid run the same fit command is
+  tried on the developer's machine on a few records, so a fault costs nothing.
+
+### 2026-12-16: the CoNLL-2003 target is 91.38 micro F1, and the mean of five seeds must be within 0.5
+
+- Why: 91.38 is the mean of five runs of plain fine-tuning of BERT-base in a 2023 study
+  (arXiv 2212.09747), which is the setup this tagger has.
+- Rejected or not built: the BERT paper's 92.4, which fed document context to the model.
+

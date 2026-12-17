@@ -1,0 +1,112 @@
+# Use cases
+
+A use case is a folder under `use_cases/`. Adding one changes no file under
+`token_classification/`. A use case of invented records, in `tests/use_cases/toy/`, runs
+all four commands in the tests, so this holds on every change.
+
+## What the folder holds
+
+```
+use_cases/conll2003/
+    settings.yaml      the settings below
+    reader.py          one function per dataset
+    scorer.py          only where the use case scores in its own way
+    runs/              run folders, git-ignored
+    data/              downloaded datasets, git-ignored
+```
+
+## The settings
+
+`settings.yaml` is read into frozen dataclasses by `load_use_case` in `use_case.py`. A key
+the dataclasses do not know, or a value of the wrong type, is an error before anything
+runs.
+
+```yaml
+name: conll2003
+classes: [PER, ORG, LOC, MISC]
+has_question: false
+
+datasets:
+  - name: conll2003
+    reader: reader.py:read_conll2003
+    source: https://example.org/conll2003.zip     # where the files come from
+    sha256: "..."                                 # of the downloaded file
+    licence: "Reuters RCV1 text, research use"
+    split: official                               # official, or by_group
+    label_map: {PER: PER, ORG: ORG, LOC: LOC, MISC: MISC}
+
+predictor:
+  load: token_classification/tagger/predictor.py:load
+  settings:
+    encoder: bert-base-cased
+    ...
+
+scorer: token_classification/scoring/exact_match.py:score
+```
+
+- **`classes`** are the labels a span can have.
+- **`reader`**, **`predictor.load`** and **`scorer`** are a file and a function in it. A
+  path is looked up in the use case folder first and then from the repo's root.
+- **`label_map`** gives, for every label the dataset uses, the class it becomes or `drop`.
+  A label of the dataset with no entry is an error, so no label is dropped silently.
+- **`split`** of `official` keeps the dataset's own training, development and test parts.
+  `by_group` splits by the records' groups with the seed and the shares the settings
+  give, and fails when one text appears in two parts.
+
+## Readers
+
+```python
+def read_conll2003(folder: Path) -> dict[str, list[Record]]:
+    """Return the dataset's records by part: train, development, test."""
+```
+
+- A reader parses the dataset's own files from `data/<name>/`. Prepare downloads them from
+  `source` when they are missing and checks the hash. A reader never fetches anything.
+- A reader returns the dataset's own labels. Prepare applies the label map and then checks
+  every record.
+- A reader may write files of its own into the prepare run, for a scorer of its use case
+  to read. The pipeline does not read them.
+
+## CoNLL-2003
+
+- **What it proves:** the training, the decoding and the exact-match scorer, against a
+  score that is widely published.
+- **Data:** the dataset comes as words with a tag each. The reader joins a sentence's
+  words with single spaces to make the text, and turns the tags into spans. It keeps
+  `words.jsonl` beside the records: each record's word boundaries and its document.
+- **Group:** a record is a sentence and its group is its document, from the dataset's
+  document markers.
+- **Predictor:** the tagger on `bert-base-cased`.
+- **Scores:** the exact-match scorer over all classes. The run also scores the same
+  predictions as word tags through `seqeval`, using `words.jsonl`. The two must give the
+  same counts. A difference is a fault in the pipeline's decoding or its mapping to
+  characters.
+- **The target** is in the table below and in the use case's `README.md`, written before
+  the paid run. The run passes when the mean over the seeds is at or above the lowest
+  passing mean.
+
+| Target | Source | Seeds | Margin | Lowest passing mean |
+|---|---|---|---|---|
+| 91.38 micro F1 on the test set | Plain fine-tuning of BERT-base, mean of five runs, arXiv 2212.09747 | 5 | 0.5 | 90.88 |
+
+- The BERT paper's own figure is higher and fed document context, which this tagger does
+  not. It is not the target.
+- The dataset's text belongs to Reuters and is for research use. It is never committed,
+  as a fixture or otherwise. The tests use invented sentences in the same file format.
+
+## TAB, the Text Anonymization Benchmark
+
+- **What it proves:** character offsets on real text, long documents cut into windows, and
+  a use case that brings its own scorer.
+- **Data:** court cases of the European Court of Human Rights, under the MIT licence, with
+  the dataset's own training, development and test parts. Each annotation has character
+  offsets, an entity type and whether it must be masked.
+- **Classes:** one class, `MASK`, for a span an annotator marked as a direct or a quasi
+  identifier. This is the task the benchmark's paper trains its baseline on.
+- **Predictor:** the tagger on the encoder the paper's baseline uses.
+- **Scores:** the benchmark's own measures of recall and precision, in the use case's
+  `scorer.py`, with the two general scorers beside them. The reader keeps
+  `annotations.jsonl` beside the records: each span's entity, its identifier type and its
+  annotator, which the benchmark's measures need.
+- **The target** is the paper's row for its fine-tuned baseline on the test set, copied
+  into the use case's `README.md` from the paper before the paid run, with the margin.
