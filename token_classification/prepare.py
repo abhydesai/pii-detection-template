@@ -25,6 +25,7 @@ def prepare(use_case_folder: Path) -> Path:
     refused leaves none of them.
     """
     use_case = load_use_case(use_case_folder)
+    # Before the downloads, so it copies the settings that were just read.
     run_folder = create_run_folder(
         use_case_folder, "prepare", use_case.name, {"use_case": use_case_folder}
     )

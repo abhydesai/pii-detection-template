@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from token_classification.run_folder import create_run_folder
+from token_classification.run_folder import create_run_folder, find_run_folders
 
 NOW = datetime(2026, 12, 20, 9, 5, 7)
 
@@ -37,3 +37,15 @@ def test_two_runs_in_one_second_get_a_folder_each(tmp_path: Path) -> None:
 
     assert second.name == "2026-12-20-090507-toy-2"
     assert (first / "result.txt").read_text("utf-8") == "kept"
+
+
+def test_the_run_folders_of_some_files_are_found_once_each(tmp_path: Path) -> None:
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "run.json").write_text("{}", "utf-8")
+    (run / "test.jsonl").write_text("", "utf-8")
+    (tmp_path / "link.jsonl").symlink_to(run / "test.jsonl")
+
+    paths = [run / "test.jsonl", tmp_path / "link.jsonl", run / ".." / "run", None]
+    assert find_run_folders(paths) == [run]
+    assert find_run_folders([tmp_path / "new.jsonl"]) == []
