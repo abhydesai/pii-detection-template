@@ -58,9 +58,15 @@ def test_a_span_takes_in_the_marks_a_tokenizer_leaves_out(word: str) -> None:
 
 
 def test_two_touching_spans_of_one_class_stay_two() -> None:
-    spans = [Span(0, 4, "NAME"), Span(4, 6, "NAME")]
-    tags, lost = tag_tokens("AnnaBo", spans, [(0, 2), (2, 4), (4, 6)])
+    spans = [Span(0, 3, "NAME"), Span(3, 5, "NAME")]
+    tags, lost = tag_tokens("12/34", spans, [(0, 2), (2, 3), (3, 5)])
     assert (tags, lost) == (["B-NAME", "I-NAME", "B-NAME"], 0)
+
+
+@pytest.mark.parametrize("span", [Span(0, 4, "NAME"), Span(4, 6, "NAME")])
+def test_a_span_of_a_part_of_a_word_is_counted_as_lost(span: Span) -> None:
+    _, lost = tag_tokens("AnnaBo", [span], [(0, 4), (4, 6)])
+    assert lost == 1
 
 
 def test_a_token_with_no_characters_does_not_break_a_span() -> None:

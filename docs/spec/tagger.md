@@ -34,10 +34,9 @@ The tags are BIO: `O`, and `B-` and `I-` for each class.
   loss.
 - A token that overlaps two spans gets the class of the first.
 - A span is lost when its tags do not give back its edges by the rules of "From tags to
-  spans" below. One that starts or ends inside a word's token is lost, and so is one that
-  ends on whitespace or on a character the tokenizer leaves out. The tagger counts such
-  spans and writes their share of all spans into the fit run. Exact match cannot find them
-  with this tokenizer.
+  spans" below. One that starts or ends inside a word is lost, and so is one that ends
+  on whitespace or on a character the tokenizer leaves out. The tagger counts such
+  spans and writes their share of all spans into the fit run. Exact match cannot find them.
 
 ## The question
 
@@ -65,18 +64,23 @@ A span across the edge of a window is therefore predicted whole.
 
 ## From tags to spans
 
-- Each token's tag is the one with the highest score. An `I-` tag that does not continue a
-  span of its class starts a new span.
-- A run of tokens with one class becomes a span from the first token's first character to
-  the last token's last character. Whitespace at either end of the span is trimmed, since
+- Each word is decided whole, so a span never holds a part of one. A word is a run of
+  letters and digits with their marks, and any other character is a word of its own. This
+  is read from the text and is the same for every tokenizer. In a script written without
+  spaces, such as Chinese, Japanese or Thai, a token is a word.
+- A word's probabilities are the mean of its tokens'. Its class is the one with the
+  highest probability, `B-` and `I-` together, or none when `O` has at least as much.
+- A word continues the span before it when that span ends at the word before, has the same
+  class, and the word's first token has `I-` at least as probable as `B-`. Otherwise it
+  starts a new span.
+- A span runs from its first token's first character to its last token's last character. Whitespace at either end of the span is trimmed, since
   some tokenizers count the space before a word as part of the token. The marks on
   the last character that are characters of their own, such as an accent or a vowel sign,
   are taken in, since some tokenizers leave them out.
-- Some tokenizers make several tokens of one character, such as an emoji. A span leaves
-  out the characters an earlier span holds, so two spans never overlap.
-- A span's score is the mean, over its tokens, of the probability of the span's class,
-  which is that of `B-` and `I-` together. A token whose characters an earlier span holds
-  is left out. The score ranks spans. It is not a calibrated probability.
+- Some tokenizers give two tokens characters that overlap. A span leaves out the
+  characters an earlier span holds, so two spans never overlap.
+- A span's score is the mean, over its words, of the probability of the span's class,
+  which is that of `B-` and `I-` together. The score ranks spans. It is not a calibrated probability.
 
 ## Thresholds
 
