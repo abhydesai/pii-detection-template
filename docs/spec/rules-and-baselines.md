@@ -38,8 +38,9 @@ predictor:
 - A pattern can take in digits that follow a number, as in `4111 1111 1111 1111 12/27`. So
   when a match fails, its shorter ends are tried, the longest first, and then the search
   goes on from the next word. These other ends and starts are never inside a run of
-  letters and digits. Where the first match starts and ends is up to the pattern, so write
-  `\b` at both its ends.
+  letters and digits. Where the first match starts and ends is up to the pattern, so let
+  it start and end between words. `\b` does that, except before a `+` or a bracket, where
+  the pattern above for phone numbers has `(?<![\w+])`.
 - `phone` checks a number that starts with `+` and its country's code. A number written
   without them needs the rule's `region`, and is dropped when the rule has none. For
   several countries, write a rule for each.

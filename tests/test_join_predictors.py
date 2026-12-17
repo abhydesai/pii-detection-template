@@ -4,9 +4,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
+from token_classification import join_predictors
 from token_classification.join_predictors import join, load
-from token_classification.records import Record, Span
+from token_classification.predict import predict
+from token_classification.record_files import read_predictions, write_records
+from token_classification.records import InvalidRecord, Record, Span
 from token_classification.use_case import InvalidSettings
 
 CLASSES = ["CODE", "WORD"]
@@ -73,6 +77,35 @@ def test_a_part_is_loaded_from_its_own_fit_run(tmp_path: Path) -> None:
     part["fit_run"] = str(tmp_path / "fit")
     predictor = load(None, {"parts": [part]}, CLASSES)
     assert predictor.predict([Record("a", "To Ann")]) == [[Span(3, 6, "WORD", 1.0)]]
+
+
+def test_predict_joins_a_fitted_part_that_finds_only_some_of_the_classes(
+    toy: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(join_predictors, "REPO_ROOT", toy)  # a part's paths start here
+    fit_folder = toy / "runs" / "fit" / "one" / "predictor"
+    fit_folder.mkdir(parents=True)
+    fitted = {
+        "name": "fitted",
+        "priority": 1,
+        "load": "predictor.py:load",
+        "fit_run": "runs/fit/one",
+        "classes": ["PERSON"],
+    }
+    parts = [rules_part("places", 2, "Rome", "PLACE"), fitted]
+    settings = yaml.safe_load((toy / "settings.yaml").read_text("utf-8"))
+    join_file = "token_classification/join_predictors.py:load"
+    settings["predictor"] = {"load": join_file, "settings": {"parts": parts}}
+    (toy / "settings.yaml").write_text(yaml.safe_dump(settings), "utf-8")
+    write_records(toy / "new.jsonl", [Record("new", "Cy in Rome")])
+
+    (fit_folder / "words.json").write_text('{"Cy": "PERSON"}', "utf-8")
+    run_folder = predict(toy, toy / "new.jsonl")
+    found = (Span(0, 2, "PERSON"), Span(6, 10, "PLACE", 0.5))
+    assert read_predictions(run_folder / "predictions.jsonl") == [("new", found)]
+    (fit_folder / "words.json").write_text('{"Cy": "PLACE"}', "utf-8")
+    with pytest.raises(InvalidRecord, match="PLACE"):
+        predict(toy, toy / "new.jsonl")
 
 
 def test_a_part_with_a_mistake_is_refused_by_its_name(tmp_path: Path) -> None:
