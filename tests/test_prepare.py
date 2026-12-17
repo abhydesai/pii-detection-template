@@ -1,5 +1,6 @@
 """Prepare turns the toy datasets into files of records, or writes none of them."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,10 @@ def test_the_parts_are_written_with_the_use_cases_classes(toy: Path) -> None:
     run_folder = prepare(toy)
 
     assert run_folder.parent == toy / "runs" / "prepare"
+    settings = (toy / "settings.yaml").read_bytes()
+    assert (run_folder / "settings.yaml").read_bytes() == settings
+    run = json.loads((run_folder / "run.json").read_text("utf-8"))
+    assert (run["command"], run["seed"]) == ("prepare", None)
     sizes = {p: len(read_records(run_folder / f"{p}.jsonl")) for p in ("train", "test")}
     assert sizes == {"train": 4, "test": 3}
     first, *_ = read_records(run_folder / "test.jsonl")
