@@ -141,9 +141,10 @@ uv run python -m token_classification evaluate --use-case use_cases/tab_presidio
 ```
 
 GLiNER's Predict runs with `uv run --no-dev --group gliner`, as
-`docs/spec/rules-and-baselines.md` says. The spaCy model for Presidio is unpacked into
-`use_cases/tab/data/models/`, from the release `en_core_web_lg-3.8.0` at
-`https://github.com/explosion/spacy-models/releases`.
+`docs/spec/rules-and-baselines.md` says. The spaCy model for Presidio is the release
+`en_core_web_lg-3.8.0` at `https://github.com/explosion/spacy-models/releases`. The
+settings name `use_cases/tab/data/models/en_core_web_lg-3.8.0`, which must be the folder
+holding `config.cfg`: in the release's archive, that is the inner folder of that name.
 
 The benchmark's own `evaluation.py` was run on both sets of predictions as well. Its five
 measures differ from those of `scorer.py` by 0.002 or less.
