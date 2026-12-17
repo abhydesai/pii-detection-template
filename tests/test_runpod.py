@@ -44,7 +44,7 @@ class MadeUpApi:
         self.requests: list[urllib.request.Request] = []
         self.status = "RUNNING"
         self.fail: dict[str, list[Exception]] = {}  # by method, for its next requests
-        self.lose_the_answer = False
+        self.lose_the_answer: Exception | None = None
         self.hidden_in = 0  # lists that do not show the pods yet
 
     def open(self, request: urllib.request.Request, timeout: float) -> io.BytesIO:
@@ -57,7 +57,7 @@ class MadeUpApi:
             pod = json.loads(request.data) | {"id": f"pod{len(self.pods)}"}
             self.pods[pod["id"]] = pod
             if self.lose_the_answer:
-                raise TimeoutError("timed out")
+                raise self.lose_the_answer
             return io.BytesIO(json.dumps(pod).encode())
         pod_id = request.full_url.removeprefix("https://api.runpod.io/v2/pods")
         if method == "GET" and not pod_id and self.hidden_in:
@@ -76,8 +76,15 @@ class MadeUpApi:
         return io.BytesIO(json.dumps(pod).encode())
 
 
-def http_error(code: int) -> urllib.error.HTTPError:
-    body = io.BytesIO(b'{"detail": "why"}')
+class BrokenBody(io.BytesIO):
+    """The body of an answer whose connection is lost."""
+
+    def read(self, size: int | None = -1) -> bytes:
+        raise ConnectionResetError("reset")
+
+
+def http_error(code: int, body: io.BytesIO | None = None) -> urllib.error.HTTPError:
+    body = body or io.BytesIO(f'{{"detail": "why", "sent": "{_KEY}"}}'.encode())
     return urllib.error.HTTPError("https://api.runpod.io", code, "", Message(), body)
 
 
@@ -156,14 +163,17 @@ def test_a_pod_is_ended_when_the_wait_for_it_is_interrupted(
     assert not api.pods
 
 
-def test_a_pod_whose_id_never_arrived_is_ended_and_no_other_one(api: MadeUpApi) -> None:
+@pytest.mark.parametrize("lost", [TimeoutError("timed out"), 408])
+def test_a_pod_whose_id_never_arrived_is_ended_and_no_other_one(
+    lost: Exception | int, api: MadeUpApi
+) -> None:
     api.pods["other"] = {"id": "other", "name": "someone's"}
-    api.lose_the_answer = True
-    with pytest.raises(RemoteFailed, match="did not answer POST"):
+    api.lose_the_answer = http_error(lost) if isinstance(lost, int) else lost
+    with pytest.raises(RemoteFailed, match="POST"):
         RunPod(_KEY).create(_CARD)
     assert list(api.pods) == ["other"]
     api.hidden_in = 3
-    with pytest.raises(RemoteFailed, match="did not answer POST"):
+    with pytest.raises(RemoteFailed, match="POST"):
         RunPod(_KEY).create(_CARD)
     assert list(api.pods) == ["other"]
 
@@ -191,7 +201,7 @@ def test_ending_a_pod_is_tried_again_and_a_failure_names_the_pod(api: MadeUpApi)
     api.fail["DELETE"] = [http_error(500) for _ in range(5)]
     with pytest.raises(RemoteFailed, match=f"{pod} may still run.*why"):
         provider.end(pod)
-    api.fail["DELETE"] = [http_error(500), TimeoutError()]
+    api.fail["DELETE"] = [http_error(500, BrokenBody()), TimeoutError()]
     provider.end(pod)
     assert not api.pods
 
@@ -199,7 +209,7 @@ def test_ending_a_pod_is_tried_again_and_a_failure_names_the_pod(api: MadeUpApi)
 def test_a_pod_that_may_still_run_is_named_when_its_creation_failed(
     api: MadeUpApi, capsys: pytest.CaptureFixture
 ) -> None:
-    api.lose_the_answer = True
+    api.lose_the_answer = TimeoutError("timed out")
     api.fail["GET"] = [OSError("no network") for _ in range(5)]
     with pytest.raises(RemoteFailed, match="did not answer POST"):
         RunPod(_KEY).create(_CARD)

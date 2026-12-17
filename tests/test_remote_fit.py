@@ -6,6 +6,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -114,6 +115,25 @@ def test_the_pod_is_ended_after_an_interrupt(
     assert provider.ended == ["pod-small"]
 
 
+def test_the_pod_is_ended_when_nothing_can_be_printed_any_more(
+    use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    try_fit(use_case, prepare(use_case))
+
+    class ClosedTerminal:
+        def write(self, text: str) -> None:
+            raise BrokenPipeError
+
+    def lose_the_terminal(*_: object) -> str:
+        monkeypatch.setattr(sys, "stderr", ClosedTerminal())
+        raise RemoteFailed("the run stopped")
+
+    monkeypatch.setattr(provider, "run", lose_the_terminal)
+    with pytest.raises(RemoteFailed, match="the run stopped"):
+        fit_remotely(use_case, [1], provider)
+    assert provider.ended == ["pod-small"]
+
+
 @pytest.fixture
 def signals() -> Iterator[None]:
     """Put back what the command does on a signal."""
@@ -186,7 +206,7 @@ def test_no_fit_runs_on_a_pod_whose_gpu_cannot_be_used(
     monkeypatch.setattr(
         provider,
         "run",
-        lambda pod, command: run(pod, "exit 1" if "cuda()" in command else command),
+        lambda pod, command: run(pod, "exit 1" if "cuda" in command else command),
     )
     with pytest.raises(RemoteFailed):
         fit_remotely(use_case, [1], provider)
