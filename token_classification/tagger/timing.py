@@ -34,12 +34,16 @@ def time_prediction(
     """Write how long the predictor takes for a record of the file; return the run folder.
 
     `fit_run` is the `full/` or the `8-bit/` of an export. Each record is predicted alone.
+    This refuses a fit run that is not an export, and a file with no records. It does not
+    check that the files of the export are whole.
     """
     if threads < 1:
         raise InvalidSettings(f"threads must be 1 or more, and it is {threads}")
     use_case = load_use_case(use_case_folder)
     records = read_records(records_file)
     check_records(records, use_case.classes, use_case.has_question)
+    if not records:
+        raise InvalidSettings(f"{records_file} has no records to time")
     folder = fit_run / "predictor"
     if not (folder / ONNX_FILE).is_file():
         raise InvalidSettings(

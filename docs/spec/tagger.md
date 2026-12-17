@@ -122,5 +122,6 @@ predictor on a CPU, from text in to spans out.
   not timed. The number of threads is 1 when it is not given.
 - `timing.json`, in a run folder under `runs/timing/`, holds the number of threads and the
   median and the 95th percentile in milliseconds per record. They are given by length of
-  text: up to 100, 1,000 and 10,000 characters, and over that.
+  text: up to 100, 1,000 and 10,000 characters, and over that. Each group has its number
+  of records, and one with none is left out.
 - The times are those of the machine that ran the command.
