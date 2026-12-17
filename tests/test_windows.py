@@ -1,6 +1,7 @@
 """Windows cover a text of any length, and count each of its tokens once."""
 
 import pytest
+from tokenizers import processors
 
 from tests.tiny_tokenizers import KINDS, TEXTS, tiny_tokenizer
 from token_classification.records import InvalidRecord, Record
@@ -12,7 +13,7 @@ QUESTION = "Who is named?"
 
 @pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize("question", [None, QUESTION])
-@pytest.mark.parametrize("overlap", [0, 5, 8])
+@pytest.mark.parametrize("overlap", [1, 5, 8])
 @pytest.mark.parametrize("copies", [0, 1, 4])
 def test_windows_hold_the_whole_text_and_count_each_token_once(
     kind: str, question: str | None, overlap: int, copies: int
@@ -64,12 +65,31 @@ def test_a_question_that_leaves_too_little_room_is_refused() -> None:
         RecordEncoder(tokenizer, exact - 1, 5).encode(record)
 
 
-@pytest.mark.parametrize(("window", "overlap"), [(11, 5), (2, 0), (40, -1)])
+def test_a_later_window_gives_its_tokens_the_characters_of_the_whole_text() -> None:
+    tokenizer = tiny_tokenizer("byte_level_bpe")
+    # This setting leaves the space before a word in the first token of each input.
+    tokenizer.post_processor = processors.RobertaProcessing(
+        ("</s>", 3), ("<s>", 2), trim_offsets=True, add_prefix_space=True
+    )
+    text = " ".join(TEXTS * 4)
+    whole = tokenizer.encode(text).offsets[1:-1]
+    for window in range(40, 60):
+        encoder = RecordEncoder(tokenizer, window, overlap_tokens=1)
+        assert encoder.encode(Record("a", text)).offsets == whole
+
+
+@pytest.mark.parametrize(("window", "overlap"), [(11, 5), (3, 1)])
 def test_a_window_without_room_for_twice_the_overlap_is_refused(
     window: int, overlap: int
 ) -> None:
     with pytest.raises(InvalidSettings, match="window_tokens"):
         RecordEncoder(tiny_tokenizer("wordpiece"), window, overlap)
+
+
+@pytest.mark.parametrize("overlap", [0, -1])
+def test_an_overlap_below_one_token_is_refused(overlap: int) -> None:
+    with pytest.raises(InvalidSettings, match="^overlap_tokens must be 1 or more"):
+        RecordEncoder(tiny_tokenizer("wordpiece"), 40, overlap)
 
 
 def test_the_tokenizer_given_is_not_changed() -> None:

@@ -20,8 +20,9 @@ def tag_tokens(
     class of the first span it overlaps. One with no characters, which some tokenizers
     make of a second space, is inside a span only when it is strictly between its ends.
 
-    A span is not given back when one of its ends is inside a token, when its end is on
-    whitespace, or when the tokenizer left out a character at an end of it.
+    A span is not given back when `settle_ends` does not make its ends of its tokens': one
+    of them is inside a word's token or on whitespace, or the tokenizer left out a
+    character there.
     """
     in_order = sorted(spans, key=lambda span: span.start)
     covered: list[tuple[int, int] | None] = [None] * len(in_order)

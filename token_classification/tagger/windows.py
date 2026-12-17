@@ -50,7 +50,13 @@ class RecordEncoder:
         self._tokenizer.no_truncation()
         self._window_tokens = window_tokens
         self._overlap_tokens = overlap_tokens
-        if overlap_tokens < 0 or not self._leaves_enough(self._room(None)):
+        # Without a shared token, a later window starts on a token whose characters some
+        # tokenizers give as if it started the text, with the space before it.
+        if overlap_tokens < 1:
+            raise InvalidSettings(
+                f"overlap_tokens must be 1 or more, and it is {overlap_tokens}"
+            )
+        if not self._leaves_enough(self._room(None)):
             raise InvalidSettings(
                 f"a window_tokens of {window_tokens} leaves no room for twice the "
                 f"overlap_tokens of {overlap_tokens}"
@@ -120,4 +126,4 @@ class RecordEncoder:
         return room - self._tokenizer.num_special_tokens_to_add(True) - len(asked.ids)
 
     def _leaves_enough(self, room: int) -> bool:
-        return room >= max(2 * self._overlap_tokens, 1)
+        return room >= 2 * self._overlap_tokens
