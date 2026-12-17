@@ -22,7 +22,10 @@ def read_people(folder: Path) -> dict[str, list[Record]]:
 
 
 def read_marked_text(record_id: str, marked: str) -> Record:
-    """Return the text without its marks, and the marks as spans."""
+    """Return the text without its marks, and the marks as spans.
+
+    A mark that is not written as `[Ann|NAME]` stays in the text as it is.
+    """
     text, spans, done = "", [], 0
     for mark in MARK.finditer(marked):
         text += marked[done : mark.start()]

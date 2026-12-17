@@ -52,6 +52,21 @@ def test_a_split_by_group_takes_its_shares_and_the_seed_has_a_default(
     assert (dataset.shares, dataset.seed) == (shares, 1)
 
 
+def test_a_label_written_twice_in_the_label_map_is_refused(tmp_path: Path) -> None:
+    settings = (TOY / "settings.yaml").read_text("utf-8")
+    twice = settings.replace("PET: drop", "PET: drop, NAME: drop")
+    (tmp_path / "settings.yaml").write_text(twice, "utf-8")
+    with pytest.raises(InvalidSettings, match="NAME is written twice"):
+        load_use_case(tmp_path)
+
+
+def test_a_number_with_an_exponent_and_no_dot_is_a_number(tmp_path: Path) -> None:
+    settings = (TOY / "settings.yaml").read_text("utf-8")
+    added = settings.replace("  settings:\n", "  settings:\n    learning_rate: 5e-5\n")
+    (tmp_path / "settings.yaml").write_text(added, "utf-8")
+    assert load_use_case(tmp_path).predictor.settings["learning_rate"] == 0.00005
+
+
 @pytest.mark.parametrize(
     ("changes", "problem"),
     [

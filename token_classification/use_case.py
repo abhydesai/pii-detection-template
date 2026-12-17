@@ -3,6 +3,7 @@
 import importlib
 import importlib.util
 import math
+import re
 import sys
 from collections.abc import Callable
 from dataclasses import MISSING, dataclass, field, fields, is_dataclass
@@ -56,11 +57,33 @@ class UseCase:
     scorer: str
 
 
+class _SettingsLoader(yaml.SafeLoader):
+    """Reads YAML, refusing a repeated key and taking `5e-5` as a number."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
+        """Return the mapping; PyYAML alone would keep the last of two equal keys."""
+        keys = [self.construct_object(key, deep=True) for key, _ in node.value]
+        if repeated := [str(key) for key in keys if keys.count(key) > 1]:
+            raise InvalidSettings(f"the key {repeated[0]} is written twice")
+        return super().construct_mapping(node, deep)
+
+
+# PyYAML reads a number with an exponent and no dot as text.
+_SettingsLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:float", re.compile(r"^[-+]?\d+[eE][-+]?\d+$"), list("-+0123456789")
+)
+
+
 def load_use_case(folder: Path) -> UseCase:
-    """Return the settings in the folder's `settings.yaml`, refusing a wrong one."""
+    """Return the settings in the folder's `settings.yaml`.
+
+    This refuses the usual mistakes: a wrong, missing or repeated key, a value of the
+    wrong type, and values that disagree. It does not try to cover every possible file.
+    """
     path = folder / "settings.yaml"
     try:
-        use_case = _build(UseCase, yaml.safe_load(path.read_text("utf-8")), "settings")
+        settings = yaml.load(path.read_text("utf-8"), _SettingsLoader)
+        use_case = _build(UseCase, settings, "settings")
         _check(use_case)
     except (yaml.YAMLError, InvalidSettings) as error:
         raise InvalidSettings(f"{path}: {error}") from error
