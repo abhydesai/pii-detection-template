@@ -32,7 +32,8 @@ This rents a GPU and costs money. `--card` is the id in RunPod's list of GPU typ
    fit needs, and checks that `torch` can use the GPU.
 4. Runs the fit there once per seed, then Predict and Evaluate on the test records. Each
    of these and the install runs in the background on the pod, with its output in a file
-   there, and your machine looks at it every 30 seconds with a short connection.
+   there, and your machine looks at it every 30 seconds with a short connection. What
+   the fit prints is not shown as it runs; a command that fails shows the end of it.
 5. Copies each run folder back as soon as it is made, and checks the copy against its hash
    on the pod. A copy that fails is made again, and the third failure stops the run.
 6. Ends the pod.

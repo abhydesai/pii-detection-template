@@ -16,7 +16,7 @@ _LOG_LINES = 20  # of a long command that failed, shown in its error
 class ReconnectingPod:
     """A pod whose commands and copies are tried again when the connection fails.
 
-    Each is tried until `limit`, the `time.monotonic()` by which the pod has ended itself.
+    Each is tried until `limit`, the `time.time()` by which the pod has ended itself.
     A command that a broken connection may have cut short is run again, so each one given
     to `run` must give the same result when run twice. A long command goes to
     `run_detached` instead.
@@ -44,7 +44,8 @@ class ReconnectingPod:
         so it goes on when the connection breaks, and this only looks at it now and then.
         It is started once: the folder `<name>.started` is made first. Its exit code is
         written to `<name>.code` when it ends. A command killed in a way that leaves no
-        code is waited for until the hour limit.
+        code, or a start cut off between the folder and the command, is waited for until
+        the hour limit.
         """
         inner = f"({command}) > {name}.out 2> {name}.log; echo $? > {name}.code"
         # Only the command started is in the background, with none of the connection's
@@ -53,6 +54,8 @@ class ReconnectingPod:
         self.run(f"if mkdir {name}.started 2> /dev/null; then {detached} fi")
         with suppress(OSError):  # the terminal may be closed
             print(f"started on the pod: {name}", file=sys.stderr)
+        # No code, or one not written yet, is a command still running. Any code but 0 is
+        # a failure, as the shell gives it.
         while not (code := self.run(f"cat {name}.code 2> /dev/null; true").strip()):
             self._pause()
         if code != "0":
@@ -66,7 +69,7 @@ class ReconnectingPod:
             try:
                 return call()
             except ConnectionLost as error:
-                if time.monotonic() >= self.limit:
+                if time.time() >= self.limit:
                     raise RemoteFailed(
                         f"the pod {self.pod} could not be reached before its hour limit:"
                         f" {error}"
@@ -77,6 +80,6 @@ class ReconnectingPod:
 
     def _pause(self) -> None:
         """Wait before the next try, or raise once the pod's hour limit has passed."""
-        if time.monotonic() >= self.limit:
+        if time.time() >= self.limit:
             raise RemoteFailed(f"the pod {self.pod} reached its hour limit")
         time.sleep(_WAIT_SECONDS)

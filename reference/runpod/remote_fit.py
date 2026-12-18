@@ -67,8 +67,9 @@ def fit_remotely(
         try:
             # To end it by hand if all else fails.
             print(f"the pod is {pod}", file=sys.stderr)
-            # The pod's own limit started before this, so it ends first.
-            limit = time.monotonic() + rental.hours * 3600
+            # The pod's own limit started before this, so it ends first. The clock is the
+            # wall's, which goes on while this machine sleeps.
+            limit = time.time() + rental.hours * 3600
             on_pod = ReconnectingPod(provider, pod, limit)
             _copy_inputs(on_pod, commit, bundle, prepare_run)
             for seed in seeds:
