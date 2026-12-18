@@ -133,3 +133,13 @@ built.
   does not. On the development set the paper's F1 without the weight is 0.891, against
   0.859 with it, so a run that reproduces the paper is expected above the target.
 - Rejected or not built: a margin of 0.020, with which a mean of 0.856 would have passed.
+
+### 2026-12-17: a rented fit does not depend on a connection that holds for hours
+
+- Why: the first TAB run on a rented GPU failed after 9 minutes because the ssh connection
+  to the pod broke, and the fit ran inside that connection.
+- Each long command on the pod now runs in the background there, with its output in a
+  file. The script looks at it with short connections and connects again after a break,
+  until the pod's time limit. A broken connection alone does not end the pod, which still
+  ends itself at that limit. A real failure of a command, or a stop by the user, ends it.
+- Rejected or not built: any other change to the scripts.

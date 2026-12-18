@@ -13,7 +13,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
-from reference.runpod.provider import RemoteFailed, Rental
+from reference.runpod.provider import ConnectionLost, RemoteFailed, Rental
 from reference.runpod.stop_signals import stop_signals_ignored
 
 _API = "https://api.runpod.io/v2"
@@ -179,7 +179,10 @@ class RunPod:
         )
         if done.returncode:
             what = f"{program} ended with the code {done.returncode}"
-            raise RemoteFailed(f"{what}: {arguments[-1]}")
+            # 255 is how both say that the connection failed, or the pod could not be
+            # reached. A command on the pod that ends with 255 is taken for that too.
+            lost = done.returncode == 255
+            raise (ConnectionLost if lost else RemoteFailed)(f"{what}: {arguments[-1]}")
         return done.stdout
 
     def _insist(self, method: str, path: str) -> Any:

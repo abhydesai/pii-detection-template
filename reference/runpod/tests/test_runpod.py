@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from reference.runpod import runpod
-from reference.runpod.provider import RemoteFailed, Rental
+from reference.runpod.provider import ConnectionLost, RemoteFailed, Rental
 from reference.runpod.runpod import RunPod
 
 _KEY = "made-up-key"
@@ -122,6 +122,16 @@ def test_a_pod_runs_commands_and_copies_files_until_it_is_ended(
     provider.end(pod)
     assert not api.pods
     provider.end(pod)  # it is gone, which is not an error
+
+
+def test_a_lost_connection_is_told_from_a_command_that_failed(api: MadeUpApi) -> None:
+    provider = RunPod(_KEY)
+    pod = provider.create(_CARD)
+    with pytest.raises(ConnectionLost):
+        provider.run(pod, "exit 255")  # what ssh ends with when the connection fails
+    with pytest.raises(RemoteFailed) as failed:
+        provider.run(pod, "exit 1")
+    assert not isinstance(failed.value, ConnectionLost)
 
 
 def test_a_pod_is_asked_for_that_deletes_itself_after_the_hours(api: MadeUpApi) -> None:

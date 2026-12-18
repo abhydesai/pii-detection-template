@@ -33,7 +33,9 @@ the long fit. The Fit command does not check that this was done. The scripts bel
 The scores in the use cases' `README.md` files come from fits on a rented GPU, one per
 seed. The scripts that run them are in `reference/runpod/`, outside the package, and its
 [README](../../reference/runpod/README.md) describes them. They are kept so that an update
-of the template can run them again.
+of the template can run them again. A fit there does not depend on the connection to the
+pod: it runs in the background on the pod, and a broken connection is tried again until
+the pod's time limit.
 
 A paid run needs the developer's go each time, given with the card and the expected cost
 in front of them. No pull request starts one.
