@@ -30,7 +30,10 @@ This rents a GPU and costs money. `--card` is the id in RunPod's list of GPU typ
 2. Creates one pod at RunPod with the card and the time limit given.
 3. Copies to it the commit, with its `uv.lock`, and the prepare run, installs what the
    fit needs, and checks that `torch` can use the GPU.
-4. Runs the fit there once per seed, then Predict and Evaluate on the test records.
+4. Runs the fit there once per seed, then Predict and Evaluate on the test records. Each
+   of these and the install runs in the background on the pod, with its output in a file
+   there, and your machine looks at it every 30 seconds with a short connection. What
+   the fit prints is not shown as it runs; a command that fails shows the end of it.
 5. Copies each run folder back as soon as it is made, and checks the copy against its hash
    on the pod. A copy that fails is made again, and the third failure stops the run.
 6. Ends the pod.
@@ -45,6 +48,10 @@ Each has a test against a made-up provider:
   terminal included. A pod whose creation failed is found by its name and ended. When a
   pod cannot be ended, the error names it, to be ended by hand.
 - **Ending a pod that is already gone is not an error.**
+- **A broken connection does not stop the run or end the pod.** The commands go on on the
+  pod, and your machine connects again every 30 seconds until the pod's time limit. A
+  command is started once, even when the connection breaks as it starts. A command that
+  fails on the pod ends the run and the pod, and its error shows the end of its log.
 - **Nothing is deleted on the pod before its copy is checked.**
 - The key for RunPod is read from the environment. It is never written to a file, a log
   or a run folder.
@@ -56,9 +63,9 @@ the commands in a folder on the same machine.
 At RunPod, the pod runs the public image of `uv` on Debian and is reached with `ssh` and
 `scp`, which your machine must have. The ssh key is made for the one run. The pod's only
 command waits for the hours to pass, and RunPod deletes the pod when that command ends.
-Your machine has to stay awake and connected during the run: when the connection is lost
-for about five minutes, the run fails and the pod is ended. The seeds copied back before
-that are kept.
+When your machine sleeps or loses its connection, the command running on the pod goes on,
+and the script carries on from it once it connects again. The next command starts only
+then. When the pod's time limit passes first, the seeds copied back before are kept.
 
 ## What it writes
 

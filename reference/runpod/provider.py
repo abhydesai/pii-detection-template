@@ -12,6 +12,10 @@ class RemoteFailed(RuntimeError):
     """A pod that could not be made, a command that failed on it, or a bad copy."""
 
 
+class ConnectionLost(RemoteFailed):
+    """The pod could not be reached, or the connection broke. A command may have run."""
+
+
 @dataclass(frozen=True)
 class Rental:
     """The computer a remote fit rents."""
@@ -44,7 +48,9 @@ class Provider(Protocol):
     def run(self, pod: str, command: str) -> str:
         """Run a shell command to its end and return its standard output alone.
 
-        A command that fails raises `RemoteFailed`.
+        A command that fails raises `RemoteFailed`, and a connection that fails, here and
+        in the copies, `ConnectionLost`. A command started in the background with its
+        output in files goes on when the connection breaks.
         """
         ...
 

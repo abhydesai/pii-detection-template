@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import asdict
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from reference.runpod.provider import Provider, RemoteFailed, Rental
+from reference.runpod.reconnecting_pod import ReconnectingPod
 from reference.runpod.runpod import RunPod
 from reference.runpod.stop_signals import exit_on_stop_signals, stop_signals_ignored
 from token_classification.command_line import run_and_print
@@ -37,7 +39,9 @@ def fit_remotely(
 
     The run folder gets `seed-<seed>/` with the three run folders of each seed, each one
     copied back as soon as it is made, and `seeds.csv` with the scores so far. The pod is
-    ended when this returns, fails or is interrupted.
+    ended when this returns, fails or is interrupted. A broken connection alone is not a
+    failure: the commands go on on the pod, and this connects again until the pod's hour
+    limit.
     """
     if not seeds or len(set(seeds)) < len(seeds) or min(seeds) < 0:
         raise InvalidSettings("seeds must hold at least one, each once and none below 0")
@@ -63,9 +67,13 @@ def fit_remotely(
         try:
             # To end it by hand if all else fails.
             print(f"the pod is {pod}", file=sys.stderr)
-            _copy_inputs(provider, pod, commit, bundle, prepare_run)
+            # The pod's own limit started before this, so it ends first. The clock is the
+            # wall's, which goes on while this machine sleeps.
+            limit = time.time() + rental.hours * 3600
+            on_pod = ReconnectingPod(provider, pod, limit)
+            _copy_inputs(on_pod, commit, bundle, prepare_run)
             for seed in seeds:
-                _fit_seed(provider, pod, in_repo, seed, run_folder / f"seed-{seed}")
+                _fit_seed(on_pod, in_repo, seed, run_folder / f"seed-{seed}")
                 _write_table(run_folder, seeds)
         finally:
             _end(provider, pod)
@@ -139,17 +147,17 @@ def _find_trial(use_case_folder: Path, commit: str) -> tuple[Path, Path]:
 
 
 def _copy_inputs(
-    provider: Provider, pod: str, commit: str, bundle: Path, prepare_run: Path
+    pod: ReconnectingPod, commit: str, bundle: Path, prepare_run: Path
 ) -> None:
     """Put the repo at the commit and the prepare run on the pod, and install."""
     archive = bundle.with_name("prepared.tar")
     with tarfile.open(archive, "w") as tar:
         tar.add(prepare_run, arcname=_PREPARED)
-    provider.copy_to(pod, bundle, bundle.name)
-    provider.copy_to(pod, archive, archive.name)
+    pod.copy_to(bundle, bundle.name)
+    pod.copy_to(archive, archive.name)
     # A repo with its commit, not only its files, so each run there records the commit.
-    provider.run(
-        pod,
+    pod.run_detached(
+        "setup",
         f"tar --no-same-owner -xf {archive.name} && git init --quiet repo && cd repo"
         f" && git fetch --quiet ../{bundle.name} HEAD"
         f" && git checkout --quiet --detach {commit}"
@@ -157,21 +165,20 @@ def _copy_inputs(
     )
     # Without a GPU that works, the fit would run on the CPU until the time limit.
     check = shlex.quote("import torch; torch.ones(2, device='cuda').sum().item()")
-    provider.run(pod, f"cd repo && uv run --no-sync python -c {check}")
+    pod.run(f"cd repo && uv run --no-sync python -c {check}")
 
 
-def _fit_seed(
-    provider: Provider, pod: str, use_case: str, seed: int, folder: Path
-) -> None:
+def _fit_seed(pod: ReconnectingPod, use_case: str, seed: int, folder: Path) -> None:
     """Fit, predict the test records and score them, copying each run folder back."""
 
     def run(command: str, *options: str) -> str:
         line = shlex.join([command, "--use-case", use_case, *options])
-        printed = provider.run(
-            pod, f"cd repo && uv run --no-sync python -m token_classification {line}"
+        printed = pod.run_detached(
+            f"seed-{seed}-{command}",
+            f"cd repo && uv run --no-sync python -m token_classification {line}",
         )
         made = printed.splitlines()[-1]  # each command ends by printing its run folder
-        _copy_back(provider, pod, f"repo/{made}", folder / command)
+        _copy_back(pod, f"repo/{made}", folder / command)
         return made
 
     fit = run("fit", "--prepare-run", f"../{_PREPARED}", "--seed", str(seed))
@@ -180,19 +187,19 @@ def _fit_seed(
     run("evaluate", "--records", _TEST_RECORDS, "--predictions", predictions)
 
 
-def _copy_back(provider: Provider, pod: str, remote: str, folder: Path) -> None:
+def _copy_back(pod: ReconnectingPod, remote: str, folder: Path) -> None:
     """Copy a folder of the pod, checked against its hash there.
 
     A copy that is cut short or fails is made again, up to three times in all, since the
-    pod has the only other one. This does not cover a pod that can no longer be reached.
+    pod has the only other one. A lost connection is tried again until the hour limit.
     """
     folder.mkdir(parents=True)
     archive = folder.with_suffix(".tar")
     pack = f"tar -cf {archive.name} -C {shlex.quote(remote)} ."
-    expected = provider.run(pod, f"{pack} && sha256sum {archive.name}").split()[0]
+    expected = pod.run(f"{pack} && sha256sum {archive.name}").split()[0]
     for attempt in range(1, _COPIES + 1):
         try:
-            provider.copy_from(pod, archive.name, archive)
+            pod.copy_from(archive.name, archive)
             with archive.open("rb") as file:
                 found = hashlib.file_digest(file, "sha256").hexdigest()
             if found == expected:
@@ -204,7 +211,7 @@ def _copy_back(provider: Provider, pod: str, remote: str, folder: Path) -> None:
     with tarfile.open(archive) as tar:
         tar.extractall(folder, filter="data")
     archive.unlink()
-    provider.run(pod, f"rm {archive.name}")
+    pod.run(f"rm -f {archive.name}")
 
 
 def _write_table(run_folder: Path, seeds: Sequence[int]) -> None:
