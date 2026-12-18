@@ -103,7 +103,7 @@ data files not counted.
 - [x] 6.1 The TAB use case: its reader with the annotations file and its settings. Then
       its scorer with the benchmark's measures, and its `README.md` with the target copied
       from the paper. The pull requests change nothing under `token_classification/`.
-- [ ] 6.2 The run. The trial, then the training on a rented GPU with
+- [x] 6.2 The run. The trial, then the training on a rented GPU with
       `reference/runpod/`, on the developer's go.
       Presidio and GLiNER are scored on the same test records. The results go into the
       use case's `README.md`.
@@ -172,10 +172,8 @@ None.
 
 ## Notes for the next session
 
-Stages 0 to 5 and step 6.1 are done. In step 6.2 the first two pull requests are the
-target and the baselines. The first rented run failed when the ssh connection broke, so
-the third pull request makes a rented fit go on through a broken connection, and the run
-follows it.
+Stages 0 to 6 are done. The TAB run passed, and its results are in
+`use_cases/tab/README.md`. Step 7.1 is next.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each

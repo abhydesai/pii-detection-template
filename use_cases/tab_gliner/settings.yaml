@@ -4,7 +4,7 @@ classes: [MASK]
 has_question: false
 
 datasets:
-  - name: tab # prepared by the use case this folder is in
+  - name: tab # prepared by use_cases/tab/
     reader: use_cases/tab/reader.py:read_tab
     licence: MIT
     split: official

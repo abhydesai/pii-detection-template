@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from reference.runpod import reconnecting_pod
 from reference.runpod.provider import RemoteFailed, Rental
 from reference.runpod.remote_fit import fit_remotely
 from reference.runpod.tests.local_provider import LocalProvider
@@ -65,8 +64,11 @@ def test_a_fit_that_fails_on_the_pod_ends_it_and_shows_its_log(
         return run(pod, command.replace("--seed 1", "--seed 1 --no-such-option"))
 
     monkeypatch.setattr(provider, "run", break_the_fit)
-    with pytest.raises(RemoteFailed, match="seed-1-fit on the pod ended with the code 2"):
+    with pytest.raises(
+        RemoteFailed, match="seed-1-fit on the pod ended with the code 2"
+    ) as error:
         fit_remotely(use_case, [1], _SMALL, provider)
+    assert "no-such-option" in str(error.value)
     assert provider.ended == ["pod-small"]
 
 
@@ -74,17 +76,28 @@ def test_the_run_stops_and_ends_the_pod_when_its_hour_limit_passes_during_a_fit(
     use_case: Path, provider: LocalProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     try_fit(use_case, prepare(use_case))
-    # A pause takes no time, and the wall's clock moves on by it.
-    clock = [time.time()]
+    # Until the fit is looked at, a pause is a short real one. After, it takes no time,
+    # and the wall's clock moves on by ten minutes, so the setup's speed changes nothing.
+    clock, fit_looked_at, sleep = [time.time()], [], time.sleep
     monkeypatch.setattr(time, "time", lambda: clock[0])
-    monkeypatch.setattr(time, "sleep", lambda pause: clock.append(clock.pop() + pause))
-    monkeypatch.setattr(reconnecting_pod, "_WAIT_SECONDS", 600)
+
+    def pause(seconds: float) -> None:
+        if fit_looked_at:
+            clock.append(clock.pop() + 600)
+        else:
+            sleep(seconds)
+
+    monkeypatch.setattr(time, "sleep", pause)
     run = provider.run
 
     def fit_without_end(pod: str, command: str) -> str:
-        return run(pod, "true" if "cat seed-1-fit.code" in command else command)
+        if "cat seed-1-fit.code" in command:
+            fit_looked_at.append(command)
+            return run(pod, "true")
+        return run(pod, command)
 
     monkeypatch.setattr(provider, "run", fit_without_end)
     with pytest.raises(RemoteFailed, match="reached its hour limit"):
         fit_remotely(use_case, [1], _SMALL, provider)
+    assert fit_looked_at
     assert provider.ended == ["pod-small"]
