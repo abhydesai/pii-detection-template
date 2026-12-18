@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
+## 2026-12-17.1
+
 - The Python package is renamed from `token_classification` to `pii_detection`.
   Commands become `python -m pii_detection`. In a use case of your own, change the
   imports from `token_classification` in its reader, predictor or scorer, and the paths

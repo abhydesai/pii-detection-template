@@ -1445,7 +1445,7 @@ wheels = [
 
 [[package]]
 name = "pii-detection-template"
-version = "2026.12.17"
+version = "2026.12.17.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyyaml" },
