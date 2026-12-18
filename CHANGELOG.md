@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
+## 2026-12-17
+
 - The first version. Four commands prepare a use case's data, fit a predictor, predict
   and evaluate. The predictors are a fine-tuned transformer tagger, rules, Presidio,
   GLiNER, and a join of several. Two use cases, TAB and CoNLL-2003, each reproduce a
