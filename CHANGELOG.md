@@ -7,3 +7,8 @@ A version is named by its date and is a git tag of the same name. A second versi
 the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
+
+- The first version. Four commands prepare a use case's data, fit a predictor, predict
+  and evaluate. The predictors are a fine-tuned transformer tagger, rules, Presidio,
+  GLiNER, and a join of several. Two use cases, TAB and CoNLL-2003, each reproduce a
+  published score.

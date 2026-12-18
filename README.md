@@ -33,6 +33,62 @@ The checks also need Node.js and [gitleaks](https://github.com/gitleaks/gitleaks
 the tests. `uv run lefthook install` sets up the pre-commit hook.
 The hooks for Claude Code in `.claude/settings.json` need `jq`.
 
+## The four commands
+
+Each command reads files and writes a run folder under the use case's `runs/`, with a copy
+of its settings and its results. It prints that folder when it ends.
+
+```
+uv run python -m token_classification prepare --use-case use_cases/tab
+uv run python -m token_classification fit --use-case use_cases/tab \
+    --prepare-run <prepare run> --trial
+uv run python -m token_classification fit --use-case use_cases/tab \
+    --prepare-run <prepare run>
+uv run python -m token_classification predict --use-case use_cases/tab \
+    --records <prepare run>/test.jsonl --fit-run <fit run>
+uv run python -m token_classification evaluate --use-case use_cases/tab \
+    --records <prepare run>/test.jsonl --predictions <predict run>/predictions.jsonl
+```
+
+1. **Prepare** reads the datasets, downloading one that is missing, and writes the
+   training, development and test records.
+2. **Fit** trains the predictor. With `--trial` it fits on a few records, then predicts
+   and evaluates on them, as a check before a long run.
+3. **Predict** writes the predictor's spans for a file of records, labelled or not.
+4. **Evaluate** scores the predictions against labelled records with the use case's
+   scorer.
+
+## Adding a use case
+
+A use case is a folder under `use_cases/`, and adding one changes no file of the pipeline.
+It holds:
+
+- `settings.yaml`: the PII types, the datasets, the predictor and the scorer.
+- `reader.py`: one function per dataset that turns its files into records.
+- `scorer.py`, only when the use case scores in a way of its own, as TAB does.
+
+`docs/spec/use-cases.md` describes each part. `tests/use_cases/toy/` is the smallest one,
+with invented records, and the tests run all four commands on it.
+
+## Results
+
+| Use case | Score on the test set | Target | Seeds | Mean of the seeds | Passes |
+|---|---|---|---|---|---|
+| TAB | Token F1 | 0.876 | 3 | 0.896 | Yes |
+| CoNLL-2003 | Micro F1 | 91.38, with a margin of 0.5 | 5 | 91.15 | Yes |
+
+<sub>Each target is a published score, written down before the run.</sub>
+
+Both runs pass. `use_cases/tab/README.md` and `use_cases/conll2003/README.md` hold each
+seed's scores, the published ones and the baselines.
+
+## Not built
+
+The template leaves out, on purpose, the generation of training data, training on
+datasets that label different classes, nested or overlapping spans, a search over training
+settings, training on several GPUs, a screen for labelling by hand, and document context
+for the tagger. The section "Not built" of `docs/SPEC.md` says where each would attach.
+
 ## Documents
 
 | File | What it holds |
