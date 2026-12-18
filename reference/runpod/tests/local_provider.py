@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from reference.runpod.provider import RemoteFailed, Rental
+from reference.runpod.provider import ConnectionLost, RemoteFailed, Rental
 
 # Runs `uv run ... python ...` with the Python of the tests, and installs nothing. The
 # check of the GPU, the one `python -c`, passes.
@@ -26,6 +26,9 @@ class LocalProvider:
         self.folder = folder
         self.commands: list[str] = []
         self.ended: list[str] = []
+        # A command that holds one of these runs, then loses its connection, once each.
+        self.lose_after: list[str] = []
+        self.unreachable = False
         self.bin = folder / "bin"
         self.bin.mkdir(parents=True)
         (self.bin / "uv").write_text(_UV, "utf-8")
@@ -37,6 +40,7 @@ class LocalProvider:
         return pod
 
     def run(self, pod: str, command: str) -> str:
+        self.reach()
         self.commands.append(command)
         done = subprocess.run(
             command,
@@ -47,16 +51,26 @@ class LocalProvider:
             capture_output=True,
             text=True,
         )
+        for part in self.lose_after:
+            if part in command:
+                self.lose_after.remove(part)
+                raise ConnectionLost(f"lost after {command}")
         if done.returncode:
             raise RemoteFailed(f"{command} failed: {done.stderr}")
         return done.stdout
 
     def copy_to(self, pod: str, file: Path, remote: str) -> None:
+        self.reach()
         shutil.copyfile(file, self.folder / pod / remote)
 
     def copy_from(self, pod: str, remote: str, file: Path) -> None:
+        self.reach()
         shutil.copyfile(self.folder / pod / remote, file)
 
     def end(self, pod: str) -> None:
         self.ended.append(pod)
         shutil.rmtree(self.folder / pod, ignore_errors=True)
+
+    def reach(self) -> None:
+        if self.unreachable:
+            raise ConnectionLost("the pod cannot be reached")

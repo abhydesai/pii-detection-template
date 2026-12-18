@@ -5,7 +5,6 @@ import json
 import os
 import shutil
 import signal
-import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,45 +16,17 @@ from reference.runpod import remote_fit
 from reference.runpod.provider import RemoteFailed, Rental
 from reference.runpod.remote_fit import fit_remotely
 from reference.runpod.stop_signals import exit_on_stop_signals
+from reference.runpod.tests.conftest import commit_all
 from reference.runpod.tests.local_provider import LocalProvider
 from token_classification import run_folder
 from token_classification.prepare import prepare
 from token_classification.record_files import write_records
 from token_classification.records import InvalidRecord, Record
 from token_classification.trial import try_fit
-from token_classification.use_case import REPO_ROOT, InvalidSettings
+from token_classification.use_case import InvalidSettings
 
 _SMALL = Rental(card="small", hours=1)
 _ON_SMALL = ["--card", "small", "--hours", "1"]
-
-
-def commit_all(repo: Path, *options: str) -> None:
-    commit = ["commit", "--quiet", "--message", "Change", *options]
-    for command in (["add", "-A"], commit):
-        author = ["-c", "user.name=Test", "-c", "user.email=test@example.org"]
-        unsigned = ["-c", "commit.gpgsign=false"]
-        subprocess.run(["git", "-C", repo, *author, *unsigned, *command], check=True)
-
-
-@pytest.fixture
-def use_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Return the toy use case in a small git repo of its own."""
-    repo = tmp_path / "repo"
-    ignore = shutil.ignore_patterns("__pycache__", "runs")
-    for folder in ("token_classification", "tests/use_cases/toy"):
-        shutil.copytree(REPO_ROOT / folder, repo / folder, ignore=ignore)
-    (repo / ".gitignore").write_text("runs/\n__pycache__/\n", "utf-8")
-    toy = repo / "tests" / "use_cases" / "toy"
-    subprocess.run(["git", "init", "--quiet", repo], check=True)
-    commit_all(repo)
-    for module in (remote_fit, run_folder):
-        monkeypatch.setattr(module, "REPO_ROOT", repo)
-    return toy
-
-
-@pytest.fixture
-def provider(tmp_path: Path) -> LocalProvider:
-    return LocalProvider(tmp_path / "pods")
 
 
 def test_each_seed_is_fitted_scored_and_copied_back(
