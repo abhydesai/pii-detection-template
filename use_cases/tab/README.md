@@ -164,7 +164,8 @@ target of 0.876.
 | The paper's Longformer | **0.919** | **1.000** | **0.916** | 0.836 | 0.876 |
 
 <sub>Bold marks the better of the mean and the paper's number.</sub><br>
-<sub>The paper's token F1 is worked out here from its recall and precision.</sub>
+<sub>The paper's token F1 is worked out here from its recall and precision.</sub><br>
+<sub>The standard deviation is that of a sample, over the three seeds.</sub>
 
 The paper's model has the higher recall and this one the higher precision, 0.915 against
 0.836, as expected of a tagger trained without the paper's weight on recall. The seeds are
@@ -184,11 +185,11 @@ weight:
 <sub>Bold marks the better of the mean and the paper's number.</sub><br>
 <sub>The development records were predicted on this machine with each seed's model.</sub>
 
-The mean token F1 on the development set, 0.897, is above the paper's 0.891, so the
-training here reproduces the paper's model without the weight.
+The mean token F1 on the development set, 0.897, is above the paper's 0.891 for its model
+without the weight, with a higher recall and a lower precision.
 
 The benchmark's own `evaluation.py`, run on the test predictions of seed 1, gives the same
-five measures as `scorer.py` to three decimals.
+recalls and precision as `scorer.py` to three decimals.
 
 The run was made on 2026-12-17 at the commit `a34fe94`, on one NVIDIA L4, and took about
 an hour and a half.
