@@ -2,8 +2,8 @@
 
 import pytest
 
+from pii_detection.tagger.words import group_by_word
 from tests.tiny_tokenizers import KINDS, tiny_tokenizer
-from token_classification.tagger.words import group_by_word
 
 
 @pytest.mark.parametrize("kind", KINDS)

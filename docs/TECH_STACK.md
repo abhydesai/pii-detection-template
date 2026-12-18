@@ -11,7 +11,7 @@ Update it in the same change that adds or replaces a choice.
 ## Choices
 
 - Python 3.12, with `uv` for the environment and the lock file.
-- A package with a command line, `python -m token_classification`, and no service. Each
+- A package with a command line, `python -m pii_detection`, and no service. Each
   command reads files and writes a run folder.
 - Records and predictions as JSON Lines files, and a run as a folder with its settings and
   a JSON file of metrics. No database and no experiment tracker: a run folder can be read,

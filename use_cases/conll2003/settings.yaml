@@ -13,8 +13,8 @@ datasets:
     label_map: {PER: PER, ORG: ORG, LOC: LOC, MISC: MISC}
 
 predictor:
-  fit: token_classification/tagger/fit.py:fit
-  load: token_classification/tagger/predictor.py:load
+  fit: pii_detection/tagger/fit.py:fit
+  load: pii_detection/tagger/predictor.py:load
   settings:
     encoder: google-bert/bert-base-cased
     revision: cd5ef92a9fb2f889e972770a36d4ed042daf221e
@@ -23,4 +23,4 @@ predictor:
     batch_size: 16
     seed: 1
 
-scorer: token_classification/scoring/exact_match.py:score
+scorer: pii_detection/scoring/exact_match.py:score

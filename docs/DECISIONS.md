@@ -143,3 +143,12 @@ built.
   until the pod's time limit. A broken connection alone does not end the pod, which still
   ends itself at that limit. A real failure of a command, or a stop by the user, ends it.
 - Rejected or not built: any other change to the scripts.
+
+### 2026-12-17: the Python package is renamed `pii_detection`
+
+- Replaces the part of "the template is for PII detection, and the pipeline inside stays
+  general" that kept the package's name.
+- Why: the repo is `pii-detection-template`, and the names an adopter types, such as
+  `python -m pii_detection` and the paths in a use case's settings, should match it.
+- In earlier entries, `token_classification` is the package now named `pii_detection`.
+- Rejected or not built: none was declined.

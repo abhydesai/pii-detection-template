@@ -5,8 +5,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from token_classification.record_files import InvalidFile, write_lines
-from token_classification.records import Record, Span
+from pii_detection.record_files import InvalidFile, write_lines
+from pii_detection.records import Record, Span
 
 _FILES = {
     "train": "echr_train.json",

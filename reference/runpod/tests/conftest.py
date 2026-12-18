@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from pii_detection import run_folder
+from pii_detection.use_case import REPO_ROOT
 from reference.runpod import reconnecting_pod, remote_fit
 from reference.runpod.tests.local_provider import LocalProvider
-from token_classification import run_folder
-from token_classification.use_case import REPO_ROOT
 
 
 def commit_all(repo: Path, *options: str) -> None:
@@ -25,7 +25,7 @@ def use_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Return the toy use case in a small git repo of its own."""
     repo = tmp_path / "repo"
     ignore = shutil.ignore_patterns("__pycache__", "runs")
-    for folder in ("token_classification", "tests/use_cases/toy"):
+    for folder in ("pii_detection", "tests/use_cases/toy"):
         shutil.copytree(REPO_ROOT / folder, repo / folder, ignore=ignore)
     (repo / ".gitignore").write_text("runs/\n__pycache__/\n", "utf-8")
     toy = repo / "tests" / "use_cases" / "toy"

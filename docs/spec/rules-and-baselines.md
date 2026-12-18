@@ -5,11 +5,11 @@ that joins two predictors into one. None of them has a fit.
 
 ## The rules predictor
 
-In `token_classification/rules/`. A rule finds a structured identifier by its form.
+In `pii_detection/rules/`. A rule finds a structured identifier by its form.
 
 ```yaml
 predictor:
-  load: token_classification/rules/predictor.py:load
+  load: pii_detection/rules/predictor.py:load
   settings:
     rules:
       - name: card_number
@@ -53,11 +53,11 @@ predictor:
 
 ## Joining two predictors
 
-`token_classification/join_predictors.py` makes one predictor of several.
+`pii_detection/join_predictors.py` makes one predictor of several.
 
 ```yaml
 predictor:
-  load: token_classification/join_predictors.py:load
+  load: pii_detection/join_predictors.py:load
   settings:
     parts:
       - {name: rules,  priority: 2, load: ..., settings: {...}}
@@ -77,12 +77,12 @@ predictor:
 
 ## Presidio
 
-In `token_classification/baselines/presidio.py`. It runs Microsoft Presidio's analyzer
+In `pii_detection/baselines/presidio.py`. It runs Microsoft Presidio's analyzer
 and returns its results as spans.
 
 ```yaml
 predictor:
-  load: token_classification/baselines/presidio.py:load
+  load: pii_detection/baselines/presidio.py:load
   settings:
     recognizers: [SpacyRecognizer, EmailRecognizer, PhoneRecognizer]
     model: use_cases/<name>/data/en_core_web_sm-3.8.0   # a folder, from the repo's root
@@ -101,17 +101,17 @@ predictor:
   `https://github.com/explosion/spacy-models/releases`.
 - Nothing is downloaded at prediction. The recognizer of e-mail addresses would download a
   list of internet domains, so the one that comes with its package is used.
-- Run Predict with the group: `uv run --group presidio python -m token_classification
+- Run Predict with the group: `uv run --group presidio python -m pii_detection
   predict ...`.
 
 ## GLiNER
 
-In `token_classification/baselines/gliner.py`. It runs a GLiNER checkpoint with no
+In `pii_detection/baselines/gliner.py`. It runs a GLiNER checkpoint with no
 training, asking it for the use case's classes.
 
 ```yaml
 predictor:
-  load: token_classification/baselines/gliner.py:load
+  load: pii_detection/baselines/gliner.py:load
   settings:
     checkpoint: urchade/gliner_small-v2.1
     revision: 4e091416cf7c3481db542c2a3d26156916f3a47f
@@ -131,8 +131,8 @@ predictor:
   the encoder it was made from, at that encoder's latest revision.
 - It runs on the CPU.
 - `gliner` needs an earlier `transformers` than the group `train`, so it is installed
-  without the default group: `uv run --no-dev --group gliner python -m
-  token_classification predict ...`.
+  without the default group:
+  `uv run --no-dev --group gliner python -m pii_detection predict ...`.
 
 ## How baselines are scored
 

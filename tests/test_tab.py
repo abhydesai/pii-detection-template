@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from token_classification.record_files import InvalidFile
-from token_classification.records import Record, Span, check_records
-from token_classification.use_case import REPO_ROOT, load_function, load_use_case
+from pii_detection.record_files import InvalidFile
+from pii_detection.records import Record, Span, check_records
+from pii_detection.use_case import REPO_ROOT, load_function, load_use_case
 
 USE_CASE = REPO_ROOT / "use_cases" / "tab"
 read_tab = load_function("reader.py:read_tab", USE_CASE)

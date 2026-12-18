@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from token_classification.record_files import (
+from pii_detection.record_files import (
     InvalidFile,
     write_predictions,
     write_records,
 )
-from token_classification.records import Record, Span
-from token_classification.scoring.metrics import Counts
-from token_classification.use_case import REPO_ROOT, load_function, load_use_case
+from pii_detection.records import Record, Span
+from pii_detection.scoring.metrics import Counts
+from pii_detection.use_case import REPO_ROOT, load_function, load_use_case
 
 USE_CASE = REPO_ROOT / "use_cases" / "conll2003"
 read_conll2003 = load_function("reader.py:read_conll2003", USE_CASE)

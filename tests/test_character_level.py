@@ -5,9 +5,9 @@ from itertools import pairwise
 
 import pytest
 
-from token_classification.records import Span
-from token_classification.scoring.character_level import count
-from token_classification.scoring.metrics import Counts
+from pii_detection.records import Span
+from pii_detection.scoring.character_level import count
+from pii_detection.scoring.metrics import Counts
 
 NAME = Span(0, 8, "PERSON")
 

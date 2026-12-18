@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from token_classification.baselines.presidio import PresidioPredictor, load
-from token_classification.records import Record, Span
-from token_classification.use_case import InvalidSettings
+from pii_detection.baselines.presidio import PresidioPredictor, load
+from pii_detection.records import Record, Span
+from pii_detection.use_case import InvalidSettings
 
 ENTITIES = {"PERSON": "NAME", "LOCATION": "PLACE", "GPE": "PLACE"}
 

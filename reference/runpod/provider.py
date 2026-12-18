@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from token_classification.use_case import InvalidSettings
+from pii_detection.use_case import InvalidSettings
 
 
 class RemoteFailed(RuntimeError):

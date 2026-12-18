@@ -3,8 +3,8 @@
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
-from token_classification.record_files import InvalidFile, write_lines
-from token_classification.records import Record, Span
+from pii_detection.record_files import InvalidFile, write_lines
+from pii_detection.records import Record, Span
 
 _FILES = {"train": "train.txt", "development": "valid.txt", "test": "test.txt"}
 _DOCUMENT = "-DOCSTART-"

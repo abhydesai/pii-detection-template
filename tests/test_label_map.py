@@ -2,8 +2,8 @@
 
 import pytest
 
-from token_classification.label_map import apply_label_map
-from token_classification.records import InvalidRecord, Record, Span
+from pii_detection.label_map import apply_label_map
+from pii_detection.records import InvalidRecord, Record, Span
 
 LABEL_MAP = {"NAME": "PERSON", "PET": "drop"}
 

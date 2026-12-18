@@ -97,10 +97,10 @@ one span.
 ## Running it
 
 ```
-uv run python -m token_classification prepare --use-case use_cases/tab
-uv run python -m token_classification fit --use-case use_cases/tab \
+uv run python -m pii_detection prepare --use-case use_cases/tab
+uv run python -m pii_detection fit --use-case use_cases/tab \
     --prepare-run <prepare run> --trial
-uv run python -m token_classification fit --use-case use_cases/tab \
+uv run python -m pii_detection fit --use-case use_cases/tab \
     --prepare-run <prepare run>
 ```
 
@@ -142,9 +142,9 @@ Each has a use case folder of its own beside this one, with `settings.yaml` only
 Both are scored with `scorer.py` on the test records of this use case's prepare run:
 
 ```
-uv run --group presidio python -m token_classification predict \
+uv run --group presidio python -m pii_detection predict \
     --use-case use_cases/tab_presidio --records <prepare run>/test.jsonl
-uv run python -m token_classification evaluate --use-case use_cases/tab_presidio \
+uv run python -m pii_detection evaluate --use-case use_cases/tab_presidio \
     --records <prepare run>/test.jsonl --predictions <predict run>/predictions.jsonl
 ```
 

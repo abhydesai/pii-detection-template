@@ -8,10 +8,10 @@ import pytest
 from seqeval.metrics import classification_report
 from seqeval.metrics.sequence_labeling import get_entities
 
-from token_classification.records import Record, Span
-from token_classification.scoring.exact_match import count, score
-from token_classification.scoring.metrics import Counts, Metrics
-from token_classification.use_case import load_use_case
+from pii_detection.records import Record, Span
+from pii_detection.scoring.exact_match import count, score
+from pii_detection.scoring.metrics import Counts, Metrics
+from pii_detection.use_case import load_use_case
 
 ANN = Span(0, 3, "PERSON")
 

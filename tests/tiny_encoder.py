@@ -5,8 +5,8 @@ from pathlib import Path
 import torch
 from transformers import BertConfig, BertModel, PreTrainedTokenizerFast
 
+from pii_detection.records import Record, Span
 from tests.tiny_tokenizers import tiny_tokenizer
-from token_classification.records import Record, Span
 
 CLASSES = ["PERSON", "PLACE"]
 

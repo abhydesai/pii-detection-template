@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from token_classification.__main__ import main
-from token_classification.prepare import prepare
-from token_classification.record_files import read_records
-from token_classification.records import InvalidRecord, Record, Span
-from token_classification.use_case import InvalidSettings
+from pii_detection.__main__ import main
+from pii_detection.prepare import prepare
+from pii_detection.record_files import read_records
+from pii_detection.records import InvalidRecord, Record, Span
+from pii_detection.use_case import InvalidSettings
 
 
 def change_settings(toy: Path, old: str, new: str) -> None:
@@ -55,7 +55,7 @@ def test_a_second_dataset_adds_to_the_parts_and_may_not_repeat_an_id(toy: Path) 
     change_settings(toy, "\npredictor:", second)
     (toy / "data" / "more").mkdir()
     reader = (
-        "from token_classification.records import Record\n"
+        "from pii_detection.records import Record\n"
         "def read(folder, run_folder):\n"
         "    (run_folder / 'kept.txt').write_text('for the scorer')\n"
         "    return {'train': [Record('ID', 'It snowed.', spans=())]}\n"
@@ -97,7 +97,7 @@ def test_an_unknown_part_or_no_record_at_all_is_refused(
 
 def test_a_dataset_with_a_test_part_alone_is_prepared(toy: Path) -> None:
     reader = (
-        "from token_classification.records import Record\n"
+        "from pii_detection.records import Record\n"
         "def read_people(folder, run_folder):\n"
         "    return {'test': [Record('only', 'It snowed.', spans=())]}\n"
     )

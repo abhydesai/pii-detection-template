@@ -2,7 +2,7 @@
 
 import pytest
 
-from token_classification.records import (
+from pii_detection.records import (
     InvalidRecord,
     Record,
     Span,

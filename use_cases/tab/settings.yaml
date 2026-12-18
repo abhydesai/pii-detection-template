@@ -13,8 +13,8 @@ datasets:
     label_map: {MASK: MASK}
 
 predictor:
-  fit: token_classification/tagger/fit.py:fit
-  load: token_classification/tagger/predictor.py:load
+  fit: pii_detection/tagger/fit.py:fit
+  load: pii_detection/tagger/predictor.py:load
   settings: # the encoder, window, epochs and learning rate of the benchmark's paper
     encoder: allenai/longformer-base-4096
     revision: 301e6a42cb0d9976a6d6a26a079fef81c18aa895

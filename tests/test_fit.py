@@ -8,20 +8,20 @@ from typing import Any
 import pytest
 import yaml
 
-from tests.tiny_encoder import invented_records, save_tiny_encoder
-from token_classification import trial
-from token_classification.__main__ import main
-from token_classification.fit import fit
-from token_classification.predict import predict
-from token_classification.prepare import prepare
-from token_classification.record_files import (
+from pii_detection import trial
+from pii_detection.__main__ import main
+from pii_detection.fit import fit
+from pii_detection.predict import predict
+from pii_detection.prepare import prepare
+from pii_detection.record_files import (
     read_predictions,
     read_records,
     write_records,
 )
-from token_classification.records import InvalidRecord, Record, Span
-from token_classification.trial import TrialFailed, try_fit
-from token_classification.use_case import InvalidSettings
+from pii_detection.records import InvalidRecord, Record, Span
+from pii_detection.trial import TrialFailed, try_fit
+from pii_detection.use_case import InvalidSettings
+from tests.tiny_encoder import invented_records, save_tiny_encoder
 
 
 def set_predictor(toy: Path, **changes: Any) -> None:
@@ -66,7 +66,7 @@ def test_a_predictor_without_a_fit_is_refused_before_a_run_folder_is_made(
 
 @pytest.mark.usefixtures("on_a_cpu")
 def test_a_trial_fits_the_tagger_on_a_few_records_and_scores_them(toy: Path) -> None:
-    tagger = "token_classification/tagger"
+    tagger = "pii_detection/tagger"
     set_predictor(
         toy,
         fit=f"{tagger}/fit.py:fit",
@@ -130,16 +130,14 @@ def test_an_unlabelled_training_record_is_refused(toy: Path) -> None:
 
 def test_a_scorer_finds_the_files_a_reader_kept_in_a_trial_too(toy: Path) -> None:
     (toy / "scorer.py").write_text(
-        "from token_classification.scoring import exact_match\n"
+        "from pii_detection.scoring import exact_match\n"
         "def score(records, predictions, use_case, records_folder):\n"
         "    assert (records_folder / 'kept.jsonl').read_text() == 'kept'\n"
         "    return exact_match.score(records, predictions, use_case, records_folder)\n",
         "utf-8",
     )
     settings = (toy / "settings.yaml").read_text("utf-8")
-    own_scorer = settings.replace(
-        "token_classification/scoring/exact_match.py", "scorer.py"
-    )
+    own_scorer = settings.replace("pii_detection/scoring/exact_match.py", "scorer.py")
     (toy / "settings.yaml").write_text(own_scorer, "utf-8")
     prepare_run = prepare(toy)
     (prepare_run / "kept.jsonl").write_text("kept", "utf-8")

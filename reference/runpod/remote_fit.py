@@ -18,14 +18,14 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from pii_detection.command_line import run_and_print
+from pii_detection.fit import read_part
+from pii_detection.run_folder import create_run_folder, git_commit
+from pii_detection.use_case import REPO_ROOT, InvalidSettings, load_use_case
 from reference.runpod.provider import Provider, RemoteFailed, Rental
 from reference.runpod.reconnecting_pod import ReconnectingPod
 from reference.runpod.runpod import RunPod
 from reference.runpod.stop_signals import exit_on_stop_signals, stop_signals_ignored
-from token_classification.command_line import run_and_print
-from token_classification.fit import read_part
-from token_classification.run_folder import create_run_folder, git_commit
-from token_classification.use_case import REPO_ROOT, InvalidSettings, load_use_case
 
 _PREPARED = "prepared"  # the prepare run, on the pod
 _TEST_RECORDS = f"../{_PREPARED}/test.jsonl"  # from the repo, on the pod
@@ -175,7 +175,7 @@ def _fit_seed(pod: ReconnectingPod, use_case: str, seed: int, folder: Path) -> N
         line = shlex.join([command, "--use-case", use_case, *options])
         printed = pod.run_detached(
             f"seed-{seed}-{command}",
-            f"cd repo && uv run --no-sync python -m token_classification {line}",
+            f"cd repo && uv run --no-sync python -m pii_detection {line}",
         )
         made = printed.splitlines()[-1]  # each command ends by printing its run folder
         _copy_back(pod, f"repo/{made}", folder / command)

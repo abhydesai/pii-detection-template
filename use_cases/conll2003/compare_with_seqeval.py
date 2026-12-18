@@ -14,10 +14,10 @@ from pathlib import Path
 
 from seqeval.metrics.sequence_labeling import get_entities
 
-from token_classification.record_files import read_predictions, read_records
-from token_classification.records import Span, check_labelled
-from token_classification.scoring.exact_match import count
-from token_classification.scoring.metrics import Counts
+from pii_detection.record_files import read_predictions, read_records
+from pii_detection.records import Span, check_labelled
+from pii_detection.scoring.exact_match import count
+from pii_detection.scoring.metrics import Counts
 
 type Bounds = Sequence[Sequence[int]]  # the start and the end of each word
 type CountsByClass = dict[str, Counts]

@@ -39,14 +39,14 @@ Each command reads files and writes a run folder under the use case's `runs/`, w
 of its settings and its results. It prints that folder when it ends.
 
 ```
-uv run python -m token_classification prepare --use-case use_cases/tab
-uv run python -m token_classification fit --use-case use_cases/tab \
+uv run python -m pii_detection prepare --use-case use_cases/tab
+uv run python -m pii_detection fit --use-case use_cases/tab \
     --prepare-run <prepare run> --trial
-uv run python -m token_classification fit --use-case use_cases/tab \
+uv run python -m pii_detection fit --use-case use_cases/tab \
     --prepare-run <prepare run>
-uv run python -m token_classification predict --use-case use_cases/tab \
+uv run python -m pii_detection predict --use-case use_cases/tab \
     --records <prepare run>/test.jsonl --fit-run <fit run>
-uv run python -m token_classification evaluate --use-case use_cases/tab \
+uv run python -m pii_detection evaluate --use-case use_cases/tab \
     --records <prepare run>/test.jsonl --predictions <predict run>/predictions.jsonl
 ```
 

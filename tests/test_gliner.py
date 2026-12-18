@@ -12,9 +12,9 @@ from typing import Any
 
 import pytest
 
-from token_classification.baselines.gliner import cut_at_whitespace, load
-from token_classification.records import Record, Span
-from token_classification.use_case import InvalidSettings
+from pii_detection.baselines.gliner import cut_at_whitespace, load
+from pii_detection.records import Record, Span
+from pii_detection.use_case import InvalidSettings
 
 FORMS = {"a name": r"[A-Z][a-z]+", "a number": r"\d+"}
 SETTINGS = {

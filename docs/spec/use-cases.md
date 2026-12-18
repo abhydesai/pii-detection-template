@@ -1,7 +1,7 @@
 # Use cases
 
 A use case is a folder under `use_cases/`. Adding one changes no file under
-`token_classification/`. A use case of invented records, in `tests/use_cases/toy/`, runs
+`pii_detection/`. A use case of invented records, in `tests/use_cases/toy/`, runs
 all four commands in the tests, so this holds on every change.
 
 ## What the folder holds
@@ -38,13 +38,13 @@ datasets:
     label_map: {PER: PER, ORG: ORG, LOC: LOC, MISC: MISC}
 
 predictor:
-  fit: token_classification/tagger/fit.py:fit       # left out when it has no fit
-  load: token_classification/tagger/predictor.py:load
+  fit: pii_detection/tagger/fit.py:fit       # left out when it has no fit
+  load: pii_detection/tagger/predictor.py:load
   settings:
     encoder: google-bert/bert-base-cased
     ...
 
-scorer: token_classification/scoring/exact_match.py:score
+scorer: pii_detection/scoring/exact_match.py:score
 
 evaluation:                # may be left out; these are the defaults
   resamples: 1000          # for the intervals; at least 100

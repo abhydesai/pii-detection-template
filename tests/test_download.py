@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from token_classification.download import DownloadFailed, get_dataset_folder
-from token_classification.use_case import DatasetSettings
+from pii_detection.download import DownloadFailed, get_dataset_folder
+from pii_detection.use_case import DatasetSettings
 
 
 @pytest.fixture

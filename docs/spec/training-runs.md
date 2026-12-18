@@ -16,7 +16,7 @@ holds nothing about a company that rents out GPUs.
 
 ## The trial before a full run
 
-`uv run python -m token_classification fit --use-case <folder> --prepare-run <folder>
+`uv run python -m pii_detection fit --use-case <folder> --prepare-run <folder>
 --trial` runs the same fit with the same settings on eight training and eight development
 records, on whatever device the machine has. It takes records that have spans first, and
 copies the files a reader kept in the prepare run. It then predicts and evaluates on those

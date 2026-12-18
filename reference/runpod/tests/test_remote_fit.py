@@ -12,18 +12,18 @@ from typing import Any
 
 import pytest
 
+from pii_detection import run_folder
+from pii_detection.prepare import prepare
+from pii_detection.record_files import write_records
+from pii_detection.records import InvalidRecord, Record
+from pii_detection.trial import try_fit
+from pii_detection.use_case import InvalidSettings
 from reference.runpod import remote_fit
 from reference.runpod.provider import RemoteFailed, Rental
 from reference.runpod.remote_fit import fit_remotely
 from reference.runpod.stop_signals import exit_on_stop_signals
 from reference.runpod.tests.conftest import commit_all
 from reference.runpod.tests.local_provider import LocalProvider
-from token_classification import run_folder
-from token_classification.prepare import prepare
-from token_classification.record_files import write_records
-from token_classification.records import InvalidRecord, Record
-from token_classification.trial import try_fit
-from token_classification.use_case import InvalidSettings
 
 _SMALL = Rental(card="small", hours=1)
 _ON_SMALL = ["--card", "small", "--hours", "1"]

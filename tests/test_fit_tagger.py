@@ -10,13 +10,13 @@ import torch
 from safetensors.torch import load_file, save_file
 from transformers import Trainer
 
+from pii_detection.predict import predict_spans
+from pii_detection.records import InvalidRecord, Record, Span
+from pii_detection.tagger import fit as fit_module
+from pii_detection.tagger.fit import fit
+from pii_detection.tagger.predictor import load
+from pii_detection.use_case import InvalidSettings
 from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
-from token_classification.predict import predict_spans
-from token_classification.records import InvalidRecord, Record, Span
-from token_classification.tagger import fit as fit_module
-from token_classification.tagger.fit import fit
-from token_classification.tagger.predictor import load
-from token_classification.use_case import InvalidSettings
 
 pytestmark = pytest.mark.usefixtures("on_a_cpu")
 
