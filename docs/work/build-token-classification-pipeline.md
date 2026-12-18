@@ -139,7 +139,7 @@ data files not counted.
 | 5.3 | 2 | Presidio; then GLiNER |
 | 6.1 | 2 | The reader and settings; then the scorer and the target |
 | 6.2 | 4 | The target without a margin and the scorer's fixes; then Presidio and GLiNER on TAB; then a rented fit that goes on when the connection breaks; then the results of the run |
-| 7.1 | 1 | The README, the changelog and the version |
+| 7.1 | 2 | The README and the changelog; then the version |
 
 ### Steps that wait on the developer
 
@@ -173,7 +173,8 @@ None.
 ## Notes for the next session
 
 Stages 0 to 6 are done. The TAB run passed, and its results are in
-`use_cases/tab/README.md`. Step 7.1 is next.
+`use_cases/tab/README.md`. Step 7.1 goes in two pull requests: the README and the
+changelog, then the version.
 
 Left for the developer, since `SECURITY.md` and the issue forms depend on it: watch the
 repo with "Security alerts" ticked, and check that "Insights", "Community standards" ticks each
