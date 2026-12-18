@@ -6,12 +6,12 @@ from typing import Any
 import pytest
 import yaml
 
-from token_classification import join_predictors
-from token_classification.join_predictors import join, load
-from token_classification.predict import predict
-from token_classification.record_files import read_predictions, write_records
-from token_classification.records import InvalidRecord, Record, Span
-from token_classification.use_case import InvalidSettings
+from pii_detection import join_predictors
+from pii_detection.join_predictors import join, load
+from pii_detection.predict import predict
+from pii_detection.record_files import read_predictions, write_records
+from pii_detection.records import InvalidRecord, Record, Span
+from pii_detection.use_case import InvalidSettings
 
 CLASSES = ["CODE", "WORD"]
 
@@ -47,7 +47,7 @@ def test_spans_that_touch_or_overlap_only_a_dropped_span_are_all_kept() -> None:
 
 def rules_part(name: str, priority: int, pattern: str, label: str) -> dict[str, Any]:
     rule = {"name": name, "label": label, "pattern": pattern, "score": 0.5}
-    load = "token_classification/rules/predictor.py:load"
+    load = "pii_detection/rules/predictor.py:load"
     settings = {"rules": [rule]}
     return {"name": name, "priority": priority, "load": load, "settings": settings}
 
@@ -64,7 +64,7 @@ def test_each_records_spans_are_joined_by_the_parts_priorities() -> None:
 
 def test_a_part_is_loaded_from_its_own_fit_run(tmp_path: Path) -> None:
     (tmp_path / "part.py").write_text(
-        "from token_classification.rules.predictor import load as load_rules\n"
+        "from pii_detection.rules.predictor import load as load_rules\n"
         "def load(folder, settings, classes):\n"
         "    word = (folder / 'word.txt').read_text()\n"
         "    rule = {'name': 'a', 'label': 'WORD', 'pattern': word, 'score': 1}\n"
@@ -94,7 +94,7 @@ def test_predict_joins_a_fitted_part_that_finds_only_some_of_the_classes(
     }
     parts = [rules_part("places", 2, "Rome", "PLACE"), fitted]
     settings = yaml.safe_load((toy / "settings.yaml").read_text("utf-8"))
-    join_file = "token_classification/join_predictors.py:load"
+    join_file = "pii_detection/join_predictors.py:load"
     settings["predictor"] = {"load": join_file, "settings": {"parts": parts}}
     (toy / "settings.yaml").write_text(yaml.safe_dump(settings), "utf-8")
     write_records(toy / "new.jsonl", [Record("new", "Cy in Rome")])

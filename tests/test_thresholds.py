@@ -6,16 +6,16 @@ from typing import Any
 
 import pytest
 
-from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
-from token_classification.records import Record, Span
-from token_classification.tagger import fit as fit_module
-from token_classification.tagger.fit import fit
-from token_classification.tagger.predictor import load
-from token_classification.tagger.thresholds import (
+from pii_detection.records import Record, Span
+from pii_detection.tagger import fit as fit_module
+from pii_detection.tagger.fit import fit
+from pii_detection.tagger.predictor import load
+from pii_detection.tagger.thresholds import (
     Threshold,
     choose_thresholds,
     keep_above,
 )
+from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 
 TEXT = "abcdefgh"
 

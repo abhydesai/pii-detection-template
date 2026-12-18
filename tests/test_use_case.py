@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 import yaml
 
-from token_classification.records import check_records
-from token_classification.use_case import InvalidSettings, load_function, load_use_case
+from pii_detection.records import check_records
+from pii_detection.use_case import InvalidSettings, load_function, load_use_case
 
 TOY = Path(__file__).parent / "use_cases" / "toy"
 
@@ -156,7 +156,7 @@ def test_a_function_is_looked_up_in_the_use_case_folder_and_then_in_the_repo(
     (tmp_path / "reader.py").write_text("def read(folder):\n    return 'its own'\n")
     assert load_function("reader.py:read", tmp_path)(tmp_path) == "its own"
 
-    reference = "token_classification/records.py:check_records"
+    reference = "pii_detection/records.py:check_records"
     assert load_function(reference, tmp_path) is check_records
 
 

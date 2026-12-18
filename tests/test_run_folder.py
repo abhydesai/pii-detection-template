@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from token_classification.run_folder import create_run_folder, find_run_folders
+from pii_detection.run_folder import create_run_folder, find_run_folders
 
 NOW = datetime(2026, 12, 20, 9, 5, 7)
 

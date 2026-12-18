@@ -11,7 +11,7 @@ datasets:
     label_map: {MASK: MASK}
 
 predictor:
-  load: token_classification/baselines/presidio.py:load
+  load: pii_detection/baselines/presidio.py:load
   settings:
     recognizers: # all that Presidio uses for English unless told otherwise
       - SpacyRecognizer

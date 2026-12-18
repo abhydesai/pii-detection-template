@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from token_classification.__main__ import main
-from token_classification.predict import predict, predict_spans
-from token_classification.prepare import prepare
-from token_classification.record_files import read_predictions, write_records
-from token_classification.records import InvalidPredictions, InvalidRecord, Record, Span
-from token_classification.use_case import InvalidSettings
+from pii_detection.__main__ import main
+from pii_detection.predict import predict, predict_spans
+from pii_detection.prepare import prepare
+from pii_detection.record_files import read_predictions, write_records
+from pii_detection.records import InvalidPredictions, InvalidRecord, Record, Span
+from pii_detection.use_case import InvalidSettings
 
 RECORDS = [Record("a", "Ann left.", spans=(Span(0, 3, "PERSON"),)), Record("b", "Hm.")]
 
@@ -56,7 +56,7 @@ def test_a_file_of_unlabelled_records_is_predicted(toy: Path) -> None:
 
 def test_a_fitted_predictor_is_loaded_from_the_folder_of_its_fit_run(toy: Path) -> None:
     loads_words = (
-        "\n\nfrom token_classification.use_case import InvalidSettings\n"
+        "\n\nfrom pii_detection.use_case import InvalidSettings\n"
         "def load_fitted(folder, settings, classes):\n"
         "    if folder is None:\n"
         "        raise InvalidSettings('give the run folder of a fit as --fit-run')\n"

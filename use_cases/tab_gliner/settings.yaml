@@ -11,7 +11,7 @@ datasets:
     label_map: {MASK: MASK}
 
 predictor:
-  load: token_classification/baselines/gliner.py:load
+  load: pii_detection/baselines/gliner.py:load
   settings:
     checkpoint: knowledgator/gliner-pii-base-v1.0
     revision: 61726e0ad791dcab3e29339bbec3ad42ded65641

@@ -5,7 +5,7 @@ These scripts fit a use case's predictor on a GPU rented at
 of this repo's use cases are produced with them. They are kept so that an update of the
 template can run them again.
 
-They are not part of the pipeline, and nothing under `token_classification/` uses them.
+They are not part of the pipeline, and nothing under `pii_detection/` uses them.
 To train your own predictor, run the Fit command on any machine with a GPU.
 
 ## Running it

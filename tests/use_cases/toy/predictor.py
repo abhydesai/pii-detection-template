@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from token_classification.records import Record, Span
+from pii_detection.records import Record, Span
 
 
 class DictionaryPredictor:

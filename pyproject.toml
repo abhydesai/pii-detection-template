@@ -40,7 +40,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["token_classification"]
+packages = ["pii_detection"]
 
 [tool.ruff]
 line-length = 90
@@ -59,7 +59,7 @@ extra-paths = ["typings"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "reference"]
 addopts = [
-    "--disable-socket", "--cov=token_classification", "--cov=reference",
+    "--disable-socket", "--cov=pii_detection", "--cov=reference",
     "--cov-report=term-missing", "--cov-fail-under=80",
 ]
 

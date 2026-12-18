@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from token_classification.records import Record, Span
-from token_classification.scoring.errors import list_errors
-from token_classification.scoring.exact_match import score
-from token_classification.scoring.metrics import Metrics
-from token_classification.use_case import load_use_case
+from pii_detection.records import Record, Span
+from pii_detection.scoring.errors import list_errors
+from pii_detection.scoring.exact_match import score
+from pii_detection.scoring.metrics import Metrics
+from pii_detection.use_case import load_use_case
 
 TOY = Path(__file__).parent / "use_cases" / "toy"
 ANN = Span(0, 3, "PERSON")

@@ -16,4 +16,4 @@ predictor:
   settings:
     words: {Ann: PERSON, Bo: PERSON, Oslo: PLACE, Rome: PLACE}
 
-scorer: token_classification/scoring/exact_match.py:score
+scorer: pii_detection/scoring/exact_match.py:score

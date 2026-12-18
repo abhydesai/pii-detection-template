@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from token_classification.__main__ import main
-from token_classification.evaluate import evaluate
-from token_classification.record_files import write_predictions, write_records
-from token_classification.records import InvalidPredictions, InvalidRecord, Record, Span
+from pii_detection.__main__ import main
+from pii_detection.evaluate import evaluate
+from pii_detection.record_files import write_predictions, write_records
+from pii_detection.records import InvalidPredictions, InvalidRecord, Record, Span
 
 ANN = Span(0, 3, "PERSON")
 
@@ -115,14 +115,14 @@ def test_a_predicted_span_outside_the_text_is_named_as_a_prediction(toy: Path) -
 
 def test_a_scorer_finds_the_files_beside_the_records_through_a_link(toy: Path) -> None:
     (toy / "scorer.py").write_text(
-        "from token_classification.scoring import exact_match\n"
+        "from pii_detection.scoring import exact_match\n"
         "def score(records, predictions, use_case, records_folder):\n"
         "    assert (records_folder / 'kept.jsonl').is_file()\n"
         "    return exact_match.score(records, predictions, use_case, records_folder)\n",
         "utf-8",
     )
     settings = (toy / "settings.yaml").read_text("utf-8")
-    own = settings.replace("token_classification/scoring/exact_match.py", "scorer.py")
+    own = settings.replace("pii_detection/scoring/exact_match.py", "scorer.py")
     (toy / "settings.yaml").write_text(own, "utf-8")
     (toy / "prepared").mkdir()
     (toy / "prepared" / "kept.jsonl").touch()

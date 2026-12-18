@@ -2,8 +2,8 @@
 
 from collections.abc import Sequence
 
-from token_classification.records import Record, Span
-from token_classification.tagger.timing import WARM_UP_RECORDS, summarize, time_each
+from pii_detection.records import Record, Span
+from pii_detection.tagger.timing import WARM_UP_RECORDS, summarize, time_each
 
 
 class SlowAtFirst:

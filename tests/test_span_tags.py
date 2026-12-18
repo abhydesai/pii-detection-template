@@ -2,9 +2,9 @@
 
 import pytest
 
+from pii_detection.records import Span
+from pii_detection.tagger.span_tags import tag_names, tag_tokens
 from tests.tiny_tokenizers import KINDS, tiny_tokenizer
-from token_classification.records import Span
-from token_classification.tagger.span_tags import tag_names, tag_tokens
 
 
 def spans_of(text: str, *marked: tuple[str, str]) -> list[Span]:

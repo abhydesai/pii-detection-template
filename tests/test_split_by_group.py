@@ -2,9 +2,9 @@
 
 import pytest
 
-from token_classification.records import InvalidRecord, Record
-from token_classification.split_by_group import split_by_group
-from token_classification.use_case import InvalidSettings
+from pii_detection.records import InvalidRecord, Record
+from pii_detection.split_by_group import split_by_group
+from pii_detection.use_case import InvalidSettings
 
 SHARES = {"train": 0.8, "development": 0.1, "test": 0.1}
 # 60 groups of one to three records, and 20 records that are each their own group.

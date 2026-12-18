@@ -1,6 +1,6 @@
 # The tagger
 
-The predictor this repo builds, in `token_classification/tagger/`. It is an encoder from
+The predictor this repo builds, in `pii_detection/tagger/`. It is an encoder from
 Hugging Face `transformers` with a tagging head. Everything on this page is inside the
 predictor. None of it is part of the contract.
 
@@ -8,8 +8,8 @@ predictor. None of it is part of the contract.
 
 ```yaml
 predictor:
-  fit: token_classification/tagger/fit.py:fit
-  load: token_classification/tagger/predictor.py:load
+  fit: pii_detection/tagger/fit.py:fit
+  load: pii_detection/tagger/predictor.py:load
   settings:
     encoder: bert-base-cased      # any checkpoint with a tokenizer.json
     revision: "..."               # the checkpoint's pinned revision
@@ -114,7 +114,7 @@ applies them. A class with no label span in the development records gets no thre
 
 ## The export for a CPU
 
-`uv run python -m token_classification.tagger.export --use-case <folder>
+`uv run python -m pii_detection.tagger.export --use-case <folder>
 --fit-run <run folder> --records <file>` writes the model as an ONNX file, and a second
 file quantized to 8 bits. Its run folder, under `runs/export/`, holds a predictor folder
 for each, `full/predictor/` and `8-bit/predictor/`. Predict takes `full/` or `8-bit/` as its
@@ -127,7 +127,7 @@ for each, `full/predictor/` and `8-bit/predictor/`. Predict takes `full/` or `8-
   those records. They are measured on the machine that exports, and the 8-bit file can
   score differently on another kind of processor.
 
-`uv run python -m token_classification.tagger.timing --use-case <folder>
+`uv run python -m pii_detection.tagger.timing --use-case <folder>
 --fit-run <full/ or 8-bit/> --records <file> --threads <number>` times an exported
 predictor on a CPU, from text in to spans out.
 

@@ -8,17 +8,17 @@ from typing import Any
 import pytest
 import yaml
 
-from token_classification.evaluate import evaluate
-from token_classification.prepare import prepare
-from token_classification.record_files import (
+from pii_detection.evaluate import evaluate
+from pii_detection.prepare import prepare
+from pii_detection.record_files import (
     InvalidFile,
     read_records,
     write_lines,
     write_predictions,
 )
-from token_classification.records import Record, Span
-from token_classification.scoring.metrics import Counts
-from token_classification.use_case import REPO_ROOT, load_function, load_use_case
+from pii_detection.records import Record, Span
+from pii_detection.scoring.metrics import Counts
+from pii_detection.use_case import REPO_ROOT, load_function, load_use_case
 
 USE_CASE = REPO_ROOT / "use_cases" / "tab"
 count: Any = load_function("scorer.py:count", USE_CASE)

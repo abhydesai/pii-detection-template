@@ -1,7 +1,7 @@
 # The contract
 
 The types every part of the pipeline shares, the files the commands pass between them, and
-the run folder. The code is in `token_classification/`.
+the run folder. The code is in `pii_detection/`.
 
 ## The span and the record
 
@@ -110,7 +110,7 @@ have this shape raises `InvalidFile` with the file and the line's number.
 
 ## The commands
 
-`uv run python -m token_classification <command> --use-case <folder>` runs a command and
+`uv run python -m pii_detection <command> --use-case <folder>` runs a command and
 prints its run folder. `fit` takes `--prepare-run <run folder>`, and `--trial` for the
 trial described in [training-runs.md](training-runs.md). `predict` takes
 `--records <file>` and, for a fitted predictor, `--fit-run <run folder>`. `evaluate` takes

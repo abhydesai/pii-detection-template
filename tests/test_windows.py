@@ -3,10 +3,10 @@
 import pytest
 from tokenizers import processors
 
+from pii_detection.records import InvalidRecord, Record
+from pii_detection.tagger.windows import RecordEncoder
+from pii_detection.use_case import InvalidSettings
 from tests.tiny_tokenizers import KINDS, TEXTS, tiny_tokenizer
-from token_classification.records import InvalidRecord, Record
-from token_classification.tagger.windows import RecordEncoder
-from token_classification.use_case import InvalidSettings
 
 QUESTION = "Who is named?"
 

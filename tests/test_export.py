@@ -11,25 +11,25 @@ import pytest
 import yaml
 from transformers import DistilBertConfig, DistilBertForTokenClassification
 
-from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
-from token_classification.command_line import CheckFailed
-from token_classification.predict import predict
-from token_classification.record_files import (
+from pii_detection.command_line import CheckFailed
+from pii_detection.predict import predict
+from pii_detection.record_files import (
     read_predictions,
     read_records,
     write_records,
 )
-from token_classification.records import Span
-from token_classification.scoring.exact_match import count
-from token_classification.scoring.metrics import Counts
-from token_classification.tagger import export as export_module
-from token_classification.tagger.export import export, main
-from token_classification.tagger.fit import fit
-from token_classification.tagger.onnx_model import load_onnx_model
-from token_classification.tagger.timing import time_prediction
-from token_classification.tagger.torch_model import load_torch_model
-from token_classification.tagger.windows import Window
-from token_classification.use_case import InvalidSettings
+from pii_detection.records import Span
+from pii_detection.scoring.exact_match import count
+from pii_detection.scoring.metrics import Counts
+from pii_detection.tagger import export as export_module
+from pii_detection.tagger.export import export, main
+from pii_detection.tagger.fit import fit
+from pii_detection.tagger.onnx_model import load_onnx_model
+from pii_detection.tagger.timing import time_prediction
+from pii_detection.tagger.torch_model import load_torch_model
+from pii_detection.tagger.windows import Window
+from pii_detection.use_case import InvalidSettings
+from tests.tiny_encoder import CLASSES, invented_records, save_tiny_encoder
 
 pytestmark = pytest.mark.usefixtures("on_a_cpu")
 
@@ -37,7 +37,7 @@ WITHOUT_TORCH = """
 import sys
 sys.modules["torch"] = sys.modules["transformers"] = None  # an import of them fails
 from pathlib import Path
-from token_classification.predict import predict
+from pii_detection.predict import predict
 print(predict(*map(Path, sys.argv[1:])))
 """
 
@@ -59,7 +59,7 @@ def fit_run(toy: Path) -> Path:
     path = toy / "settings.yaml"
     use_case = yaml.safe_load(path.read_text("utf-8"))
     use_case["has_question"] = True
-    use_case["predictor"] = {"load": "token_classification/tagger/predictor.py:load"}
+    use_case["predictor"] = {"load": "pii_detection/tagger/predictor.py:load"}
     path.write_text(yaml.safe_dump(use_case), "utf-8")
     records = invented_records("Who is named?")
     write_records(toy / "development.jsonl", records)

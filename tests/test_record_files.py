@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from token_classification.record_files import (
+from pii_detection.record_files import (
     InvalidFile,
     read_predictions,
     read_records,
     write_predictions,
     write_records,
 )
-from token_classification.records import InvalidRecord, Record, Span, check_records
+from pii_detection.records import InvalidRecord, Record, Span, check_records
 
 
 def marked(record_id: str, marked_text: str) -> Record:

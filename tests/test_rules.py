@@ -5,9 +5,9 @@ from typing import Any
 import pytest
 import yaml
 
-from token_classification.records import Record, Span
-from token_classification.rules.predictor import load
-from token_classification.use_case import InvalidSettings
+from pii_detection.records import Record, Span
+from pii_detection.rules.predictor import load
+from pii_detection.use_case import InvalidSettings
 
 CLASSES = ["CARD", "IBAN", "PHONE"]
 # The patterns of the example in docs/spec/rules-and-baselines.md.

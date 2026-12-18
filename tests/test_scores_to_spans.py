@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from tests.tiny_tokenizers import KINDS, tiny_tokenizer
-from token_classification.records import Record, Span, check_spans
-from token_classification.tagger.scores_to_spans import (
+from pii_detection.records import Record, Span, check_spans
+from pii_detection.tagger.scores_to_spans import (
     join_window_scores,
     scores_to_spans,
 )
-from token_classification.tagger.span_tags import tag_names, tag_tokens
-from token_classification.tagger.windows import RecordEncoder
+from pii_detection.tagger.span_tags import tag_names, tag_tokens
+from pii_detection.tagger.windows import RecordEncoder
+from tests.tiny_tokenizers import KINDS, tiny_tokenizer
 
 CLASSES = ["PERSON", "PLACE"]
 TAGS = tag_names(CLASSES)

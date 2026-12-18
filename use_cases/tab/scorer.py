@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from token_classification.record_files import InvalidFile
-from token_classification.records import Record, Span
-from token_classification.scoring import character_level, exact_match
-from token_classification.scoring.intervals import find_intervals
-from token_classification.scoring.metrics import Counts, Metrics, RatioName
-from token_classification.use_case import UseCase
+from pii_detection.record_files import InvalidFile
+from pii_detection.records import Record, Span
+from pii_detection.scoring import character_level, exact_match
+from pii_detection.scoring.intervals import find_intervals
+from pii_detection.scoring.metrics import Counts, Metrics, RatioName
+from pii_detection.use_case import UseCase
 
 # Each is a ratio of its own: the last word of its name says which one its counts give.
 MEASURES = (

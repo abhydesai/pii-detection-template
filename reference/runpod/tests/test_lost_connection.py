@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from pii_detection.prepare import prepare
+from pii_detection.trial import try_fit
 from reference.runpod.provider import RemoteFailed, Rental
 from reference.runpod.remote_fit import fit_remotely
 from reference.runpod.tests.local_provider import LocalProvider
-from token_classification.prepare import prepare
-from token_classification.trial import try_fit
 
 _SMALL = Rental(card="small", hours=1)
 

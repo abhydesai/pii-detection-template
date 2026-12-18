@@ -8,6 +8,10 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
+- The Python package is renamed from `token_classification` to `pii_detection`.
+  Commands become `python -m pii_detection`, and the paths in a use case's settings
+  start with `pii_detection/`.
+
 ## 2026-12-17
 
 - The first version. Four commands prepare a use case's data, fit a predictor, predict

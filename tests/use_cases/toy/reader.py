@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from token_classification.records import Record, Span
+from pii_detection.records import Record, Span
 
 MARK = re.compile(r"\[([^|\]]+)\|([A-Z]+)\]")
 
