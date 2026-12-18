@@ -151,4 +151,44 @@ measures differ from those of `scorer.py` by 0.002 or less.
 
 ## Results
 
-The run has not been made yet.
+The run passes. The mean token F1 of the three seeds on the test set is 0.896, above the
+target of 0.876.
+
+| Test set | Token recall | Direct entity recall | Quasi entity recall | Token precision | Token F1 |
+|---|---|---|---|---|---|
+| Seed 1 | 0.876 | 0.996 | 0.866 | 0.916 | 0.896 |
+| Seed 2 | 0.882 | 0.992 | 0.874 | 0.912 | 0.897 |
+| Seed 3 | 0.879 | 0.996 | 0.872 | 0.916 | 0.897 |
+| Mean | 0.879 | 0.995 | 0.871 | **0.915** | **0.896** |
+| Standard deviation | 0.003 | 0.002 | 0.004 | 0.002 | 0.001 |
+| The paper's Longformer | **0.919** | **1.000** | **0.916** | 0.836 | 0.876 |
+
+<sub>Bold marks the better of the mean and the paper's number.</sub><br>
+<sub>The paper's token F1 is worked out here from its recall and precision.</sub>
+
+The paper's model has the higher recall and this one the higher precision, 0.915 against
+0.836, as expected of a tagger trained without the paper's weight on recall. The seeds are
+close to each other: their token F1 is 0.896 or 0.897.
+
+On the development set the run is to be read beside the paper's model trained without the
+weight:
+
+| Development set | Token recall | Token precision | Token F1 |
+|---|---|---|---|
+| Seed 1 | 0.875 | 0.920 | 0.897 |
+| Seed 2 | 0.880 | 0.913 | 0.896 |
+| Seed 3 | 0.879 | 0.919 | 0.898 |
+| Mean | **0.878** | 0.917 | **0.897** |
+| The paper's Longformer without the weight | 0.860 | **0.925** | 0.891 |
+
+<sub>Bold marks the better of the mean and the paper's number.</sub><br>
+<sub>The development records were predicted on this machine with each seed's model.</sub>
+
+The mean token F1 on the development set, 0.897, is above the paper's 0.891, so the
+training here reproduces the paper's model without the weight.
+
+The benchmark's own `evaluation.py`, run on the test predictions of seed 1, gives the same
+five measures as `scorer.py` to three decimals.
+
+The run was made on 2026-12-17 at the commit `a34fe94`, on one NVIDIA L4, and took about
+an hour and a half.
