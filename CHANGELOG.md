@@ -12,7 +12,7 @@ the same day adds a number, as in `2026-12-20.1`.
   Commands become `python -m pii_detection`. In a use case of your own, change the
   imports from `token_classification` in its reader, predictor or scorer, and the paths
   in its settings that start with `token_classification/`. Paths to the use case's own
-  files, such as `reader.py:read`, stay as they are.
+  files, such as `reader.py:read_tab`, stay as they are.
 
 ## 2026-12-17
 

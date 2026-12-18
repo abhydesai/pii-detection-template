@@ -3,7 +3,8 @@
 Run this when a change is complete and `npm run check` passes, before the merge. The
 review is made by `ai-code-review` (https://github.com/abhydesai/ai-code-review), which
 sends the change to several models and reports findings. Its `README.md` says how to set
-it up.
+it up. The reviewers are set in `.ai-code-review.toml` at the repo's root and can be
+changed there.
 
 When the work is large and built in stages, suggest to the person a review at the end of
 each stage, and do not wait for the end of the work. Reviewers given too much to read at
