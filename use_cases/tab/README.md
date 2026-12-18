@@ -104,6 +104,14 @@ uv run python -m token_classification fit --use-case use_cases/tab \
     --prepare-run <prepare run>
 ```
 
+The results below come from three seeds on a rented GPU, after the trial, as
+`reference/runpod/README.md` describes:
+
+```
+uv run --env-file .env python -m reference.runpod.remote_fit \
+    --use-case use_cases/tab --seeds 1,2,3 --card "NVIDIA L4" --hours 5
+```
+
 ## Baselines
 
 Two predictors with no training, scored on the same test records. Presidio comes close to
@@ -165,6 +173,7 @@ target of 0.876.
 
 <sub>Bold marks the better of the mean and the paper's number.</sub><br>
 <sub>The paper's token F1 is worked out here from its recall and precision.</sub><br>
+<sub>Each mean is of the scores before rounding.</sub><br>
 <sub>The standard deviation is that of a sample, over the three seeds.</sub>
 
 The paper's model has the higher recall and this one the higher precision, 0.915 against
@@ -183,7 +192,8 @@ weight:
 | The paper's Longformer without the weight | 0.860 | **0.925** | 0.891 |
 
 <sub>Bold marks the better of the mean and the paper's number.</sub><br>
-<sub>The development records were predicted on this machine with each seed's model.</sub>
+<sub>Each mean is of the scores before rounding.</sub><br>
+<sub>The development records were predicted on a laptop's CPU with each seed's model.</sub>
 
 The mean token F1 on the development set, 0.897, is above the paper's 0.891 for its model
 without the weight, with a higher recall and a lower precision.
