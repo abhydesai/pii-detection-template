@@ -131,8 +131,8 @@ predictor:
   the encoder it was made from, at that encoder's latest revision.
 - It runs on the CPU.
 - `gliner` needs an earlier `transformers` than the group `train`, so it is installed
-  without the default group: `uv run --no-dev --group gliner python -m
-  pii_detection predict ...`.
+  without the default group:
+  `uv run --no-dev --group gliner python -m pii_detection predict ...`.
 
 ## How baselines are scored
 
