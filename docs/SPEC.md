@@ -40,7 +40,7 @@ a check that the training code reproduces a published score.
 
 ## How it works
 
-![The four commands, the records between them and the swap points](images/architecture.svg)
+![The four commands and the files between them, the swap points, and the inside of the predictor](images/architecture.svg)
 
 Everything passes between the parts as records. A record is an id, a text, an optional
 question and optional spans. A predictor takes records and returns spans for each. What is

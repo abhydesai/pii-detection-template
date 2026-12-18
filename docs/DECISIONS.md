@@ -152,3 +152,11 @@ built.
   `python -m pii_detection` and the paths in a use case's settings, should match it.
 - In earlier entries, `token_classification` is the package now named `pii_detection`.
 - Rejected or not built: none was declined.
+
+### 2026-12-18: one architecture diagram, shown in the README and the spec
+
+- Why: someone starting from the template should understand the diagram from the diagram
+  alone, without going between the README and the spec.
+- The diagram names the files the commands pass on and shows the inside of the predictor,
+  with a join of the rules and the tagger as the example.
+- Rejected or not built: a second diagram for the predictor, shown in the spec only.
