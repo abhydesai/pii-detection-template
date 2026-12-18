@@ -1,6 +1,6 @@
 [project]
 name = "pii-detection-template"
-version = "2026.12.17"
+version = "2026.12.17.1"
 description = "A template for PII detection: a text in, spans of personal information out."
 requires-python = ">=3.12"
 readme = "README.md"

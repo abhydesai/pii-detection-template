@@ -1,8 +1,5 @@
-# Settings of `ai-code-review`, which `docs/agents/REVIEW.md` runs by hand.
-
-# Set on the developer's word, Dec 16 2026: `google/gemini-4-carbon`, one of the tool's
-# default reviewers, is too slow and costs too much. `google/gemini-4-hydrogen` takes its
-# place.
+# Settings of `ai-code-review`, which reviews a change before it is merged.
+# `docs/agents/REVIEW.md` describes the review.
 reviewers = [
   "openai/gpt-6.2-sol-pro",
   "moonshotai/kimi-k3.1-pro",
