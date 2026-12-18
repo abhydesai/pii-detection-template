@@ -1,78 +1,164 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 470" font-family="Helvetica, Arial, sans-serif" font-size="14">
-  <title>The four commands, the records between them and the swap points</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 730" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>The four commands and the files between them, the swap points, and the inside of the predictor</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#3D4858"/>
     </marker>
   </defs>
-  <rect width="980" height="470" fill="#FFFFFF"/>
+  <rect width="1020" height="730" fill="#FFFFFF"/>
+
+  <!-- ============ the pipeline ============ -->
+  <text x="20" y="32" font-size="16" font-weight="bold" fill="#1B2430">The pipeline: four commands, run in order</text>
 
   <!-- the use case folder -->
-  <rect x="20" y="20" width="940" height="110" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
-  <text x="36" y="44" font-weight="bold" fill="#1B2430">A use case folder</text>
-  <text x="36" y="64" fill="#3D4858">settings: classes, question or not, datasets, label maps</text>
-  <rect x="150" y="80" width="150" height="36" rx="6" fill="#FFF4D6" stroke="#B8860B"/>
-  <text x="225" y="103" text-anchor="middle" fill="#1B2430">Reader</text>
-  <rect x="500" y="80" width="150" height="36" rx="6" fill="#FFF4D6" stroke="#B8860B"/>
-  <text x="575" y="103" text-anchor="middle" fill="#1B2430">Predictor</text>
-  <rect x="790" y="80" width="150" height="36" rx="6" fill="#FFF4D6" stroke="#B8860B"/>
-  <text x="865" y="103" text-anchor="middle" fill="#1B2430">Scorer</text>
-  <text x="690" y="44" fill="#3D4858">Yellow boxes are swap points</text>
-
-  <!-- the four commands -->
-  <g fill="#E3ECFA" stroke="#2F5DA8">
-    <rect x="150" y="200" width="150" height="56" rx="8"/>
-    <rect x="380" y="200" width="150" height="56" rx="8"/>
-    <rect x="610" y="200" width="150" height="56" rx="8"/>
-    <rect x="790" y="330" width="150" height="56" rx="8"/>
+  <rect x="20" y="48" width="980" height="118" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
+  <text x="36" y="72" font-size="14" font-weight="bold" fill="#1B2430">Your use case folder, use_cases/&lt;name&gt;/</text>
+  <text x="36" y="92" fill="#3D4858">Its settings.yaml names the classes (your PII types), the datasets and the three parts below.</text>
+  <g fill="#FFF4D6" stroke="#B8860B">
+    <rect x="71" y="106" width="190" height="48" rx="6"/>
+    <rect x="415" y="106" width="240" height="48" rx="6"/>
+    <rect x="814" y="106" width="180" height="48" rx="6"/>
   </g>
-  <g text-anchor="middle" fill="#1B2430" font-weight="bold">
-    <text x="225" y="233">1. Prepare</text>
-    <text x="455" y="233">2. Fit</text>
-    <text x="685" y="233">3. Predict</text>
-    <text x="865" y="363">4. Evaluate</text>
+  <g text-anchor="middle" fill="#1B2430" font-size="14" font-weight="bold">
+    <text x="166" y="126">Reader</text>
+    <text x="535" y="126">Predictor</text>
+    <text x="904" y="126">Scorer</text>
+  </g>
+  <g text-anchor="middle" fill="#3D4858" font-size="12">
+    <text x="166" y="144">one function per dataset</text>
+    <text x="535" y="144">records in, spans out (drawn below)</text>
+    <text x="904" y="144">a built one, or your own</text>
   </g>
 
   <!-- swap point connections -->
   <g stroke="#B8860B" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)">
-    <line x1="225" y1="116" x2="225" y2="198"/>
-    <line x1="555" y1="116" x2="470" y2="198"/>
-    <line x1="595" y1="116" x2="670" y2="198"/>
-    <line x1="865" y1="116" x2="865" y2="328"/>
+    <line x1="166" y1="154" x2="166" y2="228"/>
+    <line x1="495" y1="154" x2="425" y2="228"/>
+    <line x1="575" y1="154" x2="645" y2="228"/>
+    <line x1="904" y1="154" x2="904" y2="228"/>
+  </g>
+
+  <!-- the four commands -->
+  <g fill="#E3ECFA" stroke="#2F5DA8">
+    <rect x="96" y="230" width="140" height="76" rx="8"/>
+    <rect x="342" y="230" width="140" height="76" rx="8"/>
+    <rect x="588" y="230" width="140" height="76" rx="8"/>
+    <rect x="834" y="230" width="140" height="76" rx="8"/>
+  </g>
+  <g text-anchor="middle" fill="#1B2430" font-size="14" font-weight="bold">
+    <text x="166" y="254">1. Prepare</text>
+    <text x="412" y="254">2. Fit</text>
+    <text x="658" y="254">3. Predict</text>
+    <text x="904" y="254">4. Evaluate</text>
+  </g>
+  <g text-anchor="middle" fill="#3D4858" font-size="12">
+    <text x="166" y="274">reads the datasets,</text>
+    <text x="166" y="290">writes the splits</text>
+    <text x="412" y="274">trains the predictor;</text>
+    <text x="412" y="290">a real fit needs a GPU</text>
+    <text x="658" y="274">writes the predictor's</text>
+    <text x="658" y="290">spans for the records</text>
+    <text x="904" y="274">scores the spans</text>
+    <text x="904" y="290">against the labels</text>
   </g>
 
   <!-- data in -->
-  <text x="20" y="224" fill="#3D4858">A dataset's</text>
-  <text x="20" y="242" fill="#3D4858">own files</text>
-  <line x1="100" y1="228" x2="148" y2="228" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="20" y="266" fill="#3D4858">Dataset</text>
+  <text x="20" y="282" fill="#3D4858">files</text>
+  <line x1="72" y1="270" x2="94" y2="270" stroke="#3D4858" marker-end="url(#arrow)"/>
 
-  <!-- prepare to fit -->
-  <line x1="300" y1="228" x2="378" y2="228" stroke="#3D4858" marker-end="url(#arrow)"/>
-  <text x="339" y="172" text-anchor="middle" fill="#3D4858">training and</text>
-  <text x="339" y="189" text-anchor="middle" fill="#3D4858">development</text>
-  <text x="339" y="206" text-anchor="middle" fill="#3D4858">records</text>
+  <!-- the files between the commands -->
+  <g stroke="#3D4858" marker-end="url(#arrow)">
+    <line x1="236" y1="270" x2="340" y2="270"/>
+    <line x1="482" y1="270" x2="586" y2="270"/>
+    <line x1="728" y1="270" x2="832" y2="270"/>
+  </g>
+  <g text-anchor="middle" fill="#3D4858" font-size="12">
+    <text x="289" y="246">train.jsonl</text>
+    <text x="289" y="261">development.jsonl</text>
+    <text x="289" y="288">labelled records</text>
+    <text x="535" y="261">predictor/</text>
+    <text x="535" y="288">the fitted predictor</text>
+    <text x="781" y="261">predictions.jsonl</text>
+    <text x="781" y="288">the spans</text>
+  </g>
 
-  <!-- fit to predict -->
-  <line x1="530" y1="228" x2="608" y2="228" stroke="#3D4858" marker-end="url(#arrow)"/>
-  <text x="569" y="268" text-anchor="middle" fill="#3D4858">a fitted</text>
-  <text x="569" y="284" text-anchor="middle" fill="#3D4858">predictor</text>
-
-  <!-- records to predict and evaluate -->
-  <path d="M 225 256 L 225 358 L 788 358" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
-  <text x="240" y="378" fill="#3D4858">test records, with their labels</text>
-  <path d="M 420 358 L 420 310 L 640 310 L 640 258" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
-  <text x="432" y="330" fill="#3D4858">records, labelled or not</text>
-
-  <!-- predict to evaluate -->
-  <path d="M 720 256 L 720 344 L 788 344" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
-  <text x="728" y="300" fill="#3D4858">spans</text>
+  <!-- test records to predict and evaluate -->
+  <path d="M 166 306 L 166 350 L 880 350 L 880 308" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <path d="M 658 350 L 658 308" fill="none" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <circle cx="658" cy="350" r="3" fill="#3D4858"/>
+  <text x="180" y="343" fill="#3D4858" font-size="12">test.jsonl: the labelled test records</text>
+  <text x="180" y="368" fill="#3D4858" font-size="12">Predict takes any file of records, labelled or not. Evaluate needs the labels.</text>
 
   <!-- output -->
-  <line x1="865" y1="386" x2="865" y2="424" stroke="#3D4858" marker-end="url(#arrow)"/>
-  <text x="950" y="446" text-anchor="end" fill="#1B2430">metrics, and the missed and wrong spans</text>
+  <line x1="940" y1="306" x2="940" y2="382" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="1000" y="400" text-anchor="end" fill="#1B2430" font-size="12">metrics.json and errors.jsonl:</text>
+  <text x="1000" y="416" text-anchor="end" fill="#1B2430" font-size="12">the scores, and the missed and wrong spans</text>
 
-  <!-- where it runs -->
-  <rect x="380" y="400" width="300" height="50" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
-  <text x="530" y="421" text-anchor="middle" fill="#3D4858">A real Fit needs a GPU.</text>
-  <text x="530" y="439" text-anchor="middle" fill="#3D4858">Everything else runs on any machine.</text>
+  <text x="20" y="408" fill="#3D4858" font-size="12">Each command writes its files into a new run folder under the use case's runs/, with a copy of its settings.</text>
+
+  <line x1="20" y1="436" x2="1000" y2="436" stroke="#8A94A6"/>
+
+  <!-- ============ inside the predictor ============ -->
+  <text x="20" y="466" font-size="16" font-weight="bold" fill="#1B2430">Inside the predictor: one of the built predictors, or several joined</text>
+  <text x="20" y="488" fill="#3D4858">Every predictor takes records and returns spans, each a start, an end and a class. This example joins two, with the classes PERSON and PHONE.</text>
+
+  <!-- the record -->
+  <rect x="20" y="524" width="246" height="72" rx="8" fill="#F4F6F9" stroke="#8A94A6"/>
+  <text x="36" y="548" font-size="14" font-weight="bold" fill="#1B2430">A record's text</text>
+  <text x="36" y="570" font-family="Menlo, Consolas, monospace" font-size="12" fill="#1B2430">Call Ann on +44 20 7946 0958</text>
+  <text x="36" y="587" font-size="11" fill="#3D4858">characters are counted from 0</text>
+
+  <g stroke="#3D4858" marker-end="url(#arrow)">
+    <line x1="266" y1="548" x2="338" y2="530"/>
+    <line x1="266" y1="572" x2="338" y2="592"/>
+  </g>
+
+  <!-- the two parts and the join -->
+  <g fill="#FFF4D6" stroke="#B8860B">
+    <rect x="340" y="500" width="240" height="48" rx="6"/>
+    <rect x="340" y="572" width="240" height="48" rx="6"/>
+    <rect x="690" y="518" width="180" height="84" rx="6"/>
+  </g>
+  <g text-anchor="middle" fill="#1B2430" font-size="14" font-weight="bold">
+    <text x="460" y="520">Rules</text>
+    <text x="460" y="592">Tagger</text>
+    <text x="780" y="542">Join</text>
+  </g>
+  <g text-anchor="middle" fill="#3D4858" font-size="12">
+    <text x="460" y="538">patterns, each with a check; no Fit</text>
+    <text x="460" y="610">a fine-tuned transformer; needs Fit</text>
+    <text x="780" y="562">where two spans overlap,</text>
+    <text x="780" y="578">the part with the higher</text>
+    <text x="780" y="594">priority keeps its span</text>
+  </g>
+
+  <g stroke="#3D4858" marker-end="url(#arrow)">
+    <line x1="580" y1="524" x2="688" y2="548"/>
+    <line x1="580" y1="596" x2="688" y2="574"/>
+    <line x1="870" y1="560" x2="902" y2="560"/>
+  </g>
+  <g text-anchor="middle" fill="#3D4858" font-size="12">
+    <text x="630" y="520">12 to 28, PHONE</text>
+    <text x="630" y="608">5 to 8, PERSON</text>
+  </g>
+
+  <!-- the spans -->
+  <text x="910" y="544" font-size="14" font-weight="bold" fill="#1B2430">Spans</text>
+  <text x="910" y="564" font-size="12" fill="#1B2430">5 to 8, PERSON</text>
+  <text x="910" y="581" font-size="12" fill="#1B2430">12 to 28, PHONE</text>
+
+  <text x="20" y="652" fill="#3D4858">TAB, the PII use case built here, uses the tagger alone. Rules alone are a predictor too, and need no Fit.</text>
+  <text x="20" y="672" fill="#3D4858">Also built, as baselines to compare with: Presidio and GLiNER. A predictor of your own goes behind the same contract.</text>
+
+  <!-- legend -->
+  <line x1="20" y1="690" x2="1000" y2="690" stroke="#8A94A6"/>
+  <rect x="20" y="702" width="14" height="14" rx="3" fill="#E3ECFA" stroke="#2F5DA8"/>
+  <text x="42" y="714" fill="#3D4858" font-size="12">a command</text>
+  <rect x="130" y="702" width="14" height="14" rx="3" fill="#FFF4D6" stroke="#B8860B"/>
+  <text x="152" y="714" fill="#3D4858" font-size="12">a swap point: a part you are likely to replace with your own</text>
+  <line x1="510" y1="709" x2="546" y2="709" stroke="#B8860B" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="554" y="714" fill="#3D4858" font-size="12">used by the command</text>
+  <line x1="700" y1="709" x2="736" y2="709" stroke="#3D4858" marker-end="url(#arrow)"/>
+  <text x="744" y="714" fill="#3D4858" font-size="12">a file or records passed on</text>
 </svg>

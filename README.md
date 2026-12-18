@@ -10,6 +10,8 @@ Four commands prepare the data, fit a predictor, predict and evaluate. A predict
 a trained model, rules, or several joined. The code of the pipeline holds nothing about a
 PII type or a dataset.
 
+![The four commands and the files between them, the swap points, and the inside of the predictor](docs/images/architecture.svg)
+
 The repo scores two datasets:
 
 - **TAB**, the Text Anonymization Benchmark, is its PII use case: personal information in
